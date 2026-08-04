@@ -67,9 +67,28 @@ def step3():
             pick = picks.get(idx)
             if pick not in cand["StaffNo"].tolist():
                 pick = cand.iloc[0]["StaffNo"]
-            chosen = st.radio(f"选择员工 #{idx + 1}", cand["StaffNo"].tolist(),
-                             format_func=lambda no: _cand_label(cand, no),
-                             index=_idx(cand["StaffNo"].tolist(), pick), key=f"pick{idx}")
+            # 方案 C：上方明细表对齐；下方 radio 只保留姓名 + 得分
+            show = cand.rename(columns={
+                "Staff": "员工",
+                "Chinese": "中文",
+                "Location": "Office",
+                "score": "得分",
+                "direction_match": "Direction",
+                "sector_match": "Sector",
+                "client_match": "Client",
+            })
+            st.dataframe(
+                show[["员工", "中文", "Grade", "Office", "得分", "Direction", "Sector", "Client"]],
+                use_container_width=True,
+                hide_index=True,
+            )
+            chosen = st.radio(
+                f"选择员工 #{idx + 1}",
+                cand["StaffNo"].tolist(),
+                format_func=lambda no: _cand_radio_label(cand, no),
+                index=_idx(cand["StaffNo"].tolist(), pick),
+                key=f"pick{idx}",
+            )
             picks[idx] = chosen
             db, de = dates.get(idx, (s["begin"], s["end"]))
             c1, c2 = st.columns(2)
@@ -85,12 +104,14 @@ def _idx(opts, val, default=0):
         return default
 
 
-def _cand_label(cand, staff_no):
+def _cand_radio_label(cand, staff_no):
     r = cand[cand["StaffNo"] == staff_no]
     if r.empty:
         return staff_no
     r = r.iloc[0]
-    return f"{r['Staff']} / {r.get('Chinese', '')} · {r['StaffNo']} · {r['Grade']} · {r['Location']} · 分 {r['score']}（{r['breakdown']}）"
+    zh = r.get("Chinese", "") or ""
+    name = f"{r['Staff']} / {zh}".rstrip(" /")
+    return f"{name} · {r['score']}分"
 
 
 def step4():

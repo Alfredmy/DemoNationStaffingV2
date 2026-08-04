@@ -113,7 +113,7 @@ def _filters():
         index=_idx([""] + enums.CLIENT_TYPES, f["client"]), key="mp_f_client",
     )
     f["occ"] = cols[3].selectbox(
-        "occupancy_type", [""] + enums.OCCUPANCY_TYPES_PROJECT,
+        "Occupancy Type", [""] + enums.OCCUPANCY_TYPES_PROJECT,
         index=_idx([""] + enums.OCCUPANCY_TYPES_PROJECT, f["occ"]), key="mp_f_occ",
     )
 
@@ -170,7 +170,7 @@ def _info_editor(proj):
     form.setdefault("occ", r["occupancy_type"] if pd.notna(r["occupancy_type"]) else "engagement")
 
     ui_common.section_title("项目信息修改", "字段同新建 · 可编辑")
-    c1, c2 = st.columns([2, 1])
+    c1, c2 = st.columns(2)
     form["name"] = c1.text_input("项目名称 Engagement Name *", value=form["name"], key=f"mp_name_{opp}")
     c2.text_input("Opp. code *", value=str(opp), disabled=True, help="主键一般不可改（UI 示意锁定）", key=f"mp_opp_{opp}")
     staff_df = load_all()["staff"]
@@ -189,7 +189,7 @@ def _info_editor(proj):
         "FRR *", min_value=0.0, max_value=1.0, value=float(form["frr"]), step=0.01, key=f"mp_frr_{opp}",
     )
     form["occ"] = c3.selectbox(
-        "occupancy_type *", enums.OCCUPANCY_TYPES_PROJECT,
+        "Occupancy Type *", enums.OCCUPANCY_TYPES_PROJECT,
         index=_idx(enums.OCCUPANCY_TYPES_PROJECT, form["occ"]), key=f"mp_occ_{opp}",
     )
     c1, c2 = st.columns(2)

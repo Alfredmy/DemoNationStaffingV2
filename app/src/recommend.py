@@ -101,7 +101,7 @@ def recommend_for_slot(
                 "direction_match": dm,
                 "client_match": cm,
                 "score": score,
-                "breakdown": f"Dir {dm} · Sector {sm} · Client {cm}",
+                "breakdown": f"Direction {dm} · Sector {sm} · Client {cm}",
             }
         )
 

@@ -106,7 +106,7 @@ def _validate_step1() -> list[str]:
     if not f.get("direction"):
         missing.append("Project Direction")
     if not f.get("occupancy_type"):
-        missing.append("occupancy_type")
+        missing.append("Occupancy Type")
     # 至少 1 个坑位且 Grade 必填
     slots = st.session_state.get("cp_slots") or []
     if not slots:
@@ -160,7 +160,7 @@ def _step1():
     ui_common.step_heading("Step 1 · 项目基本信息与人员要求")
     f = st.session_state.cp_form
     ui_common.section_title("项目基本信息", "对应需求 4.1.1 · 12 项必填")
-    c1, c2 = st.columns([2, 1])
+    c1, c2 = st.columns(2)
     f["name"] = c1.text_input("项目名称 Engagement Name *", value=f["name"])
     f["opp_code"] = c2.text_input("Opp. code *", value=f["opp_code"], help="唯一键：Opp_code + occupancy_type")
     staff_df = load_all()["staff"]
@@ -173,7 +173,7 @@ def _step1():
     c1, c2, c3 = st.columns(3)
     f["budget"] = c1.number_input("项目预算（CNY）*", value=float(f["budget"]), step=10000.0)
     f["frr"] = c2.number_input("FRR *", min_value=0.0, max_value=1.0, value=float(f["frr"]), step=0.01)
-    f["occupancy_type"] = c3.selectbox("occupancy_type *", enums.OCCUPANCY_TYPES_PROJECT,
+    f["occupancy_type"] = c3.selectbox("Occupancy Type *", enums.OCCUPANCY_TYPES_PROJECT,
                                        index=_idx(enums.OCCUPANCY_TYPES_PROJECT, f["occupancy_type"]))
     c1, c2 = st.columns(2)
     f["begin"] = c1.date_input("项目开始日期 *", value=f["begin"])

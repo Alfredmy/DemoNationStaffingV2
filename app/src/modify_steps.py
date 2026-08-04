@@ -393,6 +393,16 @@ def _booking_editor(opp, form):
     )
 
 
+def _add_radio_label(cand, staff_no):
+    r = cand[cand["StaffNo"] == staff_no]
+    if r.empty:
+        return staff_no
+    r = r.iloc[0]
+    zh = r.get("Chinese", "") or ""
+    name = f"{r['Staff']} / {zh}".rstrip(" /")
+    return f"{name} · {r['score']}分"
+
+
 def _add_drawer(opp, form):
     with st.container(border=True):
         ui_common.section_title("新增员工 · 智能推荐", "同模块一 Step 3")
@@ -409,13 +419,24 @@ def _add_drawer(opp, form):
         if cand.empty:
             st.warning("无合适员工。")
         else:
-            cand["label"] = cand.apply(
-                lambda r: f"{r['Staff']} / {r.get('Chinese','')} · {r['StaffNo']} · {r['Grade']} · {r['Location']} · 分 {r['score']}",
-                axis=1,
+            show = cand.rename(columns={
+                "Staff": "员工",
+                "Chinese": "中文",
+                "Location": "Office",
+                "score": "得分",
+                "direction_match": "Direction",
+                "sector_match": "Sector",
+                "client_match": "Client",
+            })
+            st.dataframe(
+                show[["员工", "中文", "Grade", "Office", "得分", "Direction", "Sector", "Client"]],
+                use_container_width=True,
+                hide_index=True,
             )
             st.radio(
-                "选择员工", cand["StaffNo"].tolist(),
-                format_func=lambda no: cand[cand["StaffNo"] == no].iloc[0]["label"],
+                "选择员工",
+                cand["StaffNo"].tolist(),
+                format_func=lambda no: _add_radio_label(cand, no),
                 key="mp_add_pick",
             )
         bc1, bc2 = st.columns([4, 1])
