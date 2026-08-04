@@ -1,0 +1,646 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>修改项目 · National Staffing UI 初稿</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <img class="brand-logo" src="../../03 src/logo.gif" alt="Company logo" />
+        <div class="brand-name">National Staffing</div>
+        <div class="brand-module">模块二 · 查询及修改项目</div>
+      </div>
+      <div class="topbar-meta">UI 初稿 · 示意数据 · 不含业务逻辑</div>
+    </header>
+
+    <nav class="stepper" aria-label="修改项目步骤">
+      <button type="button" class="stepper-item active" data-goto="1" id="stepBtn1">
+        <span class="stepper-num">1</span>
+        <span class="stepper-label">
+          <strong>筛选与修改</strong>
+          <span>项目信息 + 人员 Booking</span>
+        </span>
+      </button>
+      <button type="button" class="stepper-item" data-goto="2" id="stepBtn2">
+        <span class="stepper-num">2</span>
+        <span class="stepper-label">
+          <strong>预算校验</strong>
+          <span>警告不阻断</span>
+        </span>
+      </button>
+      <button type="button" class="stepper-item" data-goto="3" id="stepBtn3">
+        <span class="stepper-num">3</span>
+        <span class="stepper-label">
+          <strong>确认修改</strong>
+          <span>汇总并写入</span>
+        </span>
+      </button>
+    </nav>
+
+    <!-- ========== STEP 1 ========== -->
+    <section class="panel active" id="panel1">
+      <div class="panel-header">
+        <div>
+          <h2>Step 1 · 筛选并修改项目</h2>
+          <p>筛选项目 → 编辑基本信息 → 在甘特图中新增 / 删除 / 调整 Booking（横轴 = 项目期 ± 各 1 周）。</p>
+        </div>
+        <span class="badge badge-ui">UI Only</span>
+      </div>
+
+      <!-- Filters -->
+      <div class="section">
+        <h3 class="section-title">筛选条件 <span class="hint">Streamlit：st.columns + selectbox / text_input</span></h3>
+        <div class="filter-bar">
+          <div class="field">
+            <label>项目名称</label>
+            <input type="text" placeholder="关键词，如 Galaxy" value="PJ" />
+          </div>
+          <div class="field">
+            <label>Opp. code</label>
+            <input type="text" placeholder="如 652" value="" />
+          </div>
+          <div class="field">
+            <label>EP</label>
+            <select>
+              <option value="">全部</option>
+              <option selected>Michael Johnson</option>
+              <option>David Lee</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Office</label>
+            <select>
+              <option value="">全部</option>
+              <option selected>SH</option>
+              <option>HZ</option>
+              <option>BJ</option>
+              <option>HK</option>
+              <option>GZ</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Sector</label>
+            <select>
+              <option value="">全部</option>
+              <option selected>IM - Auto</option>
+              <option>Life Sciences</option>
+              <option>TMT</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Project Direction</label>
+            <select>
+              <option value="">全部</option>
+              <option selected>Outbound</option>
+              <option>Domestic</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Client Type</label>
+            <select>
+              <option value="">全部</option>
+              <option>PEVC</option>
+              <option selected>Other</option>
+              <option>MNC</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>occupancy_type</label>
+            <select>
+              <option value="">全部</option>
+              <option selected>engagement</option>
+              <option>opportunity</option>
+              <option>opportunity_tentative</option>
+            </select>
+          </div>
+        </div>
+        <div class="filter-actions">
+          <button type="button" class="btn btn-primary">应用筛选</button>
+        </div>
+      </div>
+
+      <!-- List + detail -->
+      <div class="layout-split">
+        <aside class="project-list">
+          <div class="project-list-head">筛选结果 · 3 个项目（默认选中第一项）</div>
+          <div class="project-list-body">
+            <button type="button" class="project-item active" data-project="652">
+              <div class="name">PJ Galaxy</div>
+              <div class="meta">Opp 652 · EP Michael Johnson<br />IM - Auto · engagement</div>
+            </button>
+            <button type="button" class="project-item" data-project="2">
+              <div class="name">PJ Energy</div>
+              <div class="meta">Opp 2 · EP David Lee<br />Life Sciences · engagement</div>
+            </button>
+            <button type="button" class="project-item" data-project="3">
+              <div class="name">PJ Peak</div>
+              <div class="meta">Opp 3 · EP David Lee<br />Infrastructure · opportunity</div>
+            </button>
+          </div>
+        </aside>
+
+        <div>
+          <div class="section" style="margin-bottom:18px;">
+            <h3 class="section-title">项目信息修改 <span class="hint">字段同新建 · 可编辑</span></h3>
+            <div class="form-grid">
+              <div class="field span-2">
+                <label>项目名称 Engagement Name <span class="req">*</span></label>
+                <input type="text" value="PJ Galaxy" />
+              </div>
+              <div class="field">
+                <label>Opp. code <span class="req">*</span></label>
+                <input type="text" value="652" readonly style="background:var(--surface-muted);" />
+                <span class="help">主键一般不可改（UI 示意锁定）</span>
+              </div>
+              <div class="field">
+                <label>EP <span class="req">*</span></label>
+                <select>
+                  <option selected>Michael Johnson</option>
+                  <option>David Lee</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>EM <span class="req">*</span></label>
+                <select>
+                  <option selected>Jessica Zhang</option>
+                  <option>Michael Johnson</option>
+                </select>
+                <span class="help">变更时可用「、」追加历史负责人</span>
+              </div>
+              <div class="field">
+                <label>项目预算（CNY） <span class="req">*</span></label>
+                <input type="number" value="200000" />
+              </div>
+              <div class="field">
+                <label>FRR <span class="req">*</span></label>
+                <input type="number" step="0.01" min="0" max="1" value="0.20" />
+              </div>
+              <div class="field">
+                <label>项目开始日期 <span class="req">*</span></label>
+                <input type="date" value="2026-07-02" />
+              </div>
+              <div class="field">
+                <label>项目结束日期 <span class="req">*</span></label>
+                <input type="date" value="2026-07-31" />
+              </div>
+              <div class="field">
+                <label>Sector <span class="req">*</span></label>
+                <select><option selected>IM - Auto</option><option>TMT</option></select>
+              </div>
+              <div class="field">
+                <label>Client Type <span class="req">*</span></label>
+                <select><option selected>Other</option><option>PEVC</option></select>
+              </div>
+              <div class="field">
+                <label>Project Direction <span class="req">*</span></label>
+                <select><option selected>Outbound</option><option>Domestic</option></select>
+              </div>
+              <div class="field">
+                <label>occupancy_type <span class="req">*</span></label>
+                <select>
+                  <option selected>engagement</option>
+                  <option>opportunity</option>
+                  <option>opportunity_tentative</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Staffing / Gantt -->
+      <div class="section section-staffing">
+        <div class="toolbar-row">
+          <h3 class="section-title" style="margin:0;border:none;padding:0;">人员 Booking · 甘特图</h3>
+          <div class="left">
+            <button type="button" class="btn btn-primary" id="btnAddStaff">+ 新增员工</button>
+            <button type="button" class="btn btn-secondary" id="btnRemoveStaff">删除所选</button>
+          </div>
+        </div>
+        <p style="margin:0 0 10px;font-size:0.8rem;color:var(--text-muted);">
+          横轴示意：25/06 – 07/08（项目 02/07–31/07 ± 各 1 周）。绿色 = 本项目占用；青 = 他项；灰 = 周末/假日。调整日期请用下方表单（Streamlit 不依赖拖拽）。
+        </p>
+
+        <div class="gantt-wrap">
+          <table class="gantt">
+            <thead>
+              <tr>
+                <th class="staff-col">员工</th>
+                <th>25<br />六</th><th>26<br />日</th><th>27<br />一</th><th>28<br />二</th><th>29<br />三</th><th>30<br />四</th><th>01<br />五</th>
+                <th>02<br />六</th><th>03<br />日</th><th>06<br />一</th><th>07<br />二</th><th>08<br />三</th><th>09<br />四</th><th>10<br />五</th>
+                <th>13<br />一</th><th>14<br />二</th><th>15<br />三</th><th>16<br />四</th><th>17<br />五</th>
+                <th>20<br />一</th><th>21<br />二</th><th>22<br />三</th><th>23<br />四</th><th>24<br />五</th>
+                <th>27<br />一</th><th>28<br />二</th><th>29<br />三</th><th>30<br />四</th><th>31<br />五</th>
+                <th>03<br />一</th><th>04<br />二</th><th>05<br />三</th><th>06<br />四</th><th>07<br />五</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="staff-col">
+                  <label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;">
+                    <input type="radio" name="staffPick" checked style="margin-top:3px;" />
+                    <span>
+                      <div class="staff-name">David Lee / 王强</div>
+                      <div class="staff-sub">SHOFS3 · C · SH · 02/07–16/07</div>
+                    </span>
+                  </label>
+                </td>
+                <td class="gantt-cell out-range"></td><td class="gantt-cell out-range"></td>
+                <td class="gantt-cell free"></td><td class="gantt-cell free"></td><td class="gantt-cell free"></td><td class="gantt-cell free"></td><td class="gantt-cell free"></td>
+                <td class="gantt-cell wknd"></td><td class="gantt-cell wknd"></td>
+                <td class="gantt-cell booked" title="PJ Galaxy">G</td><td class="gantt-cell booked">G</td><td class="gantt-cell booked">G</td><td class="gantt-cell booked">G</td><td class="gantt-cell booked">G</td>
+                <td class="gantt-cell booked">G</td><td class="gantt-cell booked">G</td><td class="gantt-cell booked">G</td><td class="gantt-cell booked">G</td><td class="gantt-cell free"></td>
+                <td class="gantt-cell free"></td><td class="gantt-cell free"></td><td class="gantt-cell free"></td><td class="gantt-cell free"></td><td class="gantt-cell free"></td>
+                <td class="gantt-cell free"></td><td class="gantt-cell free"></td><td class="gantt-cell free"></td><td class="gantt-cell free"></td><td class="gantt-cell free"></td>
+                <td class="gantt-cell out-range"></td><td class="gantt-cell out-range"></td><td class="gantt-cell out-range"></td><td class="gantt-cell out-range"></td><td class="gantt-cell out-range"></td>
+              </tr>
+              <tr>
+                <td class="staff-col">
+                  <label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;">
+                    <input type="radio" name="staffPick" style="margin-top:3px;" />
+                    <span>
+                      <div class="staff-name">Sarah Thompson / 李娜</div>
+                      <div class="staff-sub">SHOFS2 · B1 · HZ · 06/07–24/07</div>
+                    </span>
+                  </label>
+                </td>
+                <td class="gantt-cell out-range"></td><td class="gantt-cell out-range"></td>
+                <td class="gantt-cell free"></td><td class="gantt-cell free"></td><td class="gantt-cell free"></td><td class="gantt-cell free"></td><td class="gantt-cell free"></td>
+                <td class="gantt-cell wknd"></td><td class="gantt-cell wknd"></td>
+                <td class="gantt-cell booked">G</td><td class="gantt-cell booked">G</td><td class="gantt-cell booked">G</td><td class="gantt-cell booked">G</td><td class="gantt-cell booked">G</td>
+                <td class="gantt-cell booked">G</td><td class="gantt-cell booked">G</td><td class="gantt-cell booked">G</td><td class="gantt-cell booked">G</td><td class="gantt-cell booked">G</td>
+                <td class="gantt-cell booked">G</td><td class="gantt-cell booked">G</td><td class="gantt-cell booked">G</td><td class="gantt-cell booked">G</td><td class="gantt-cell booked">G</td>
+                <td class="gantt-cell free"></td><td class="gantt-cell free"></td><td class="gantt-cell free"></td><td class="gantt-cell free"></td><td class="gantt-cell free"></td>
+                <td class="gantt-cell out-range"></td><td class="gantt-cell out-range"></td><td class="gantt-cell out-range"></td><td class="gantt-cell out-range"></td><td class="gantt-cell out-range"></td>
+              </tr>
+              <tr>
+                <td class="staff-col">
+                  <label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;">
+                    <input type="radio" name="staffPick" style="margin-top:3px;" />
+                    <span>
+                      <div class="staff-name deleted-tag">Emily Chen / 刘婷</div>
+                      <div class="staff-sub">SHOFS4 · B1 · 待删除示意</div>
+                    </span>
+                  </label>
+                </td>
+                <td class="gantt-cell out-range"></td><td class="gantt-cell out-range"></td>
+                <td class="gantt-cell free"></td><td class="gantt-cell free"></td><td class="gantt-cell free"></td><td class="gantt-cell free"></td><td class="gantt-cell free"></td>
+                <td class="gantt-cell wknd"></td><td class="gantt-cell wknd"></td>
+                <td class="gantt-cell booked other" title="他项">E</td><td class="gantt-cell booked other">E</td><td class="gantt-cell booked other">E</td><td class="gantt-cell free"></td><td class="gantt-cell free"></td>
+                <td class="gantt-cell free"></td><td class="gantt-cell free"></td><td class="gantt-cell free"></td><td class="gantt-cell free"></td><td class="gantt-cell free"></td>
+                <td class="gantt-cell free"></td><td class="gantt-cell free"></td><td class="gantt-cell free"></td><td class="gantt-cell free"></td><td class="gantt-cell free"></td>
+                <td class="gantt-cell free"></td><td class="gantt-cell free"></td><td class="gantt-cell free"></td><td class="gantt-cell free"></td><td class="gantt-cell free"></td>
+                <td class="gantt-cell out-range"></td><td class="gantt-cell out-range"></td><td class="gantt-cell out-range"></td><td class="gantt-cell out-range"></td><td class="gantt-cell out-range"></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="gantt-legend">
+          <span><i style="background:#00c853;"></i>本项目 engagement</span>
+          <span><i style="background:#00bcd4;"></i>其他占用（示意）</span>
+          <span><i style="background:#969696;"></i>周末 / 公共假日</span>
+          <span><i style="background:#fff;"></i>可预订</span>
+          <span><i style="background:#f0f1f5;"></i>项目期外（±1 周缓冲）</span>
+        </div>
+
+        <div class="booking-editor">
+          <h4>调整所选员工 Booking 日期 <span class="hint" style="font-weight:400;color:var(--text-muted);">（替代拖拽 · Streamlit: date_input）</span></h4>
+          <p style="margin:0 0 12px;font-size:0.78rem;color:var(--text-muted);">
+            「应用日期」仅刷新本页甘特预览（写入 session 草稿），<strong>不写数据库</strong>；待 Step 2 校验通过并在 Step 3 确认保存后才落库。
+          </p>
+          <div class="form-grid cols-5">
+            <div class="field">
+              <label>当前员工</label>
+              <input type="text" value="David Lee (SHOFS3)" readonly style="background:#fff;" />
+            </div>
+            <div class="field">
+              <label>Office</label>
+              <select>
+                <option value="">全部</option>
+                <option selected>SH</option>
+                <option>HZ</option>
+                <option>BJ</option>
+                <option>HK</option>
+                <option>GZ</option>
+                <option>NJ</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Booking 开始</label>
+              <input type="date" value="2026-07-02" />
+            </div>
+            <div class="field">
+              <label>Booking 结束</label>
+              <input type="date" value="2026-07-16" />
+            </div>
+            <div class="field" style="justify-content:flex-end;">
+              <label>&nbsp;</label>
+              <button type="button" class="btn btn-secondary" style="width:100%;">应用日期</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Add staff drawer -->
+        <div class="drawer" id="addStaffDrawer">
+          <div class="drawer-head">
+            <h3>新增员工 · 智能推荐（同模块一 Step 3）</h3>
+            <button type="button" class="btn-link" id="btnCloseDrawer">关闭</button>
+          </div>
+          <div class="drawer-body">
+            <div class="form-grid" style="margin-bottom:14px;">
+              <div class="field">
+                <label>需求 Grade <span class="req">*</span></label>
+                <select><option>C</option><option selected>B1</option><option>A1</option></select>
+              </div>
+              <div class="field">
+                <label>Office</label>
+                <select><option value="">不限</option><option selected>SH</option><option>HZ</option></select>
+              </div>
+              <div class="field">
+                <label>Booking 开始</label>
+                <input type="date" value="2026-07-13" />
+              </div>
+              <div class="field">
+                <label>Booking 结束</label>
+                <input type="date" value="2026-07-31" />
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data">
+                <thead>
+                  <tr>
+                    <th class="radio-cell">选</th>
+                    <th>姓名</th>
+                    <th>StaffNo</th>
+                    <th>Grade</th>
+                    <th>Location</th>
+                    <th>综合分</th>
+                    <th>分项得分</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="selected-row">
+                    <td class="radio-cell"><input type="radio" name="newStaff" checked /></td>
+                    <td>Emily Chen / 刘婷</td>
+                    <td>SHOFS4</td>
+                    <td>B1</td>
+                    <td>SH</td>
+                    <td><span class="score-pill">3</span></td>
+                    <td class="score-breakdown">Dir 1 · Sector 1 · Client 1</td>
+                  </tr>
+                  <tr>
+                    <td class="radio-cell"><input type="radio" name="newStaff" /></td>
+                    <td>Ryan Deng / 邓瑞</td>
+                    <td>SHOFS8</td>
+                    <td>B1</td>
+                    <td>SH</td>
+                    <td><span class="score-pill">2</span></td>
+                    <td class="score-breakdown">Dir 1 · Sector 1 · Client 0</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="slot-actions" style="justify-content:flex-end;margin-top:12px;">
+              <button type="button" class="btn btn-primary" id="btnConfirmAdd">确认加入项目</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== STEP 2 ========== -->
+    <section class="panel" id="panel2">
+      <div class="panel-header">
+        <div>
+          <h2>Step 2 · 预算校验</h2>
+          <p>精确总成本 = 删除员工已发生成本 + 当前在项员工成本。超预算仅警告，不阻止保存。</p>
+        </div>
+        <div class="demo-controls">
+          <span class="label">演示状态：</span>
+          <button type="button" class="btn btn-secondary" id="demoOk" style="height:30px;padding:0 12px;font-size:0.78rem;">通过</button>
+          <button type="button" class="btn btn-secondary" id="demoWarn" style="height:30px;padding:0 12px;font-size:0.78rem;">超预算警告</button>
+        </div>
+      </div>
+
+      <div class="alert alert-success" id="budOk">
+        <span class="alert-icon">✓</span>
+        <div>
+          <strong>预算校验通过</strong>
+          精确总成本未超过修改后预算，可进入确认修改。
+        </div>
+      </div>
+      <div class="alert alert-warning" id="budWarn" style="display:none;">
+        <span class="alert-icon">!</span>
+        <div>
+          <strong>预算不足（警告）</strong>
+          精确总成本超出预算 ¥ 26,400。可返回调整，或继续强制保存（不阻断写入）。
+        </div>
+      </div>
+
+      <div class="metric-row">
+        <div class="metric-card">
+          <div class="label">修改后预算</div>
+          <div class="value">¥ 200,000</div>
+          <div class="sub">FRR = 0.20</div>
+        </div>
+        <div class="metric-card ok" id="costCard">
+          <div class="label">精确总成本</div>
+          <div class="value" id="costVal">¥ 168,900</div>
+          <div class="sub">含已发生 + 在项</div>
+        </div>
+        <div class="metric-card ok" id="remainCard">
+          <div class="label">剩余 / 超出</div>
+          <div class="value" id="remainVal">¥ 31,100</div>
+        </div>
+      </div>
+
+      <h3 class="section-title">成本构成</h3>
+      <div class="table-wrap" style="margin-bottom:16px;">
+        <table class="data">
+          <thead>
+            <tr>
+              <th>类别</th>
+              <th>员工</th>
+              <th>说明</th>
+              <th>工作日</th>
+              <th>成本</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>已发生（删除）</td>
+              <td>Emily Chen</td>
+              <td>原始 02/07 起至操作日已工作天数</td>
+              <td>3</td>
+              <td>¥ 12,480</td>
+            </tr>
+            <tr>
+              <td>在项</td>
+              <td>David Lee</td>
+              <td>修改后 Booking 02/07–16/07</td>
+              <td>10</td>
+              <td>¥ 71,024</td>
+            </tr>
+            <tr>
+              <td>在项</td>
+              <td>Sarah Thompson</td>
+              <td>修改后 Booking 06/07–24/07</td>
+              <td>14</td>
+              <td>¥ 85,396</td>
+            </tr>
+            <tr>
+              <td colspan="4" style="text-align:right;font-weight:700;">合计</td>
+              <td style="font-weight:700;">¥ 168,900</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="calc-detail">
+精确总成本 = Σ(删除员工：费率 × 已工作工作日 × 8 × FRR)
+&nbsp;&nbsp;+ Σ(在项员工：费率 × 修改后 booking 工作日 × 8 × FRR)
+      </div>
+    </section>
+
+    <!-- ========== STEP 3 ========== -->
+    <section class="panel" id="panel3">
+      <div class="panel-header">
+        <div>
+          <h2>Step 3 · 确认修改</h2>
+          <p>确认后更新 Project List / Staff Calendar / Project Experience。</p>
+        </div>
+        <span class="badge">写入预览</span>
+      </div>
+
+      <div class="summary-grid">
+        <div class="summary-card">
+          <h3>项目信息变更</h3>
+          <dl class="kv-list">
+            <dt>Engagement</dt>
+            <dd>PJ Galaxy</dd>
+            <dt>Opp. code</dt>
+            <dd>652</dd>
+            <dt>EP / EM</dt>
+            <dd>Michael Johnson / Jessica Zhang</dd>
+            <dt>日期</dt>
+            <dd>02/07/2026 – 31/07/2026</dd>
+            <dt>预算 / FRR</dt>
+            <dd>¥ 200,000 · 0.20</dd>
+            <dt>占用类型</dt>
+            <dd><span class="tag tag-engagement">engagement</span></dd>
+          </dl>
+        </div>
+        <div class="summary-card">
+          <h3>人员变更摘要</h3>
+          <ul class="change-log">
+            <li><span class="added-tag">新增</span> — （本演示未最终加入，可在 Step 1 打开推荐抽屉）</li>
+            <li><span class="deleted-tag">删除</span> Emily Chen (SHOFS4) — 若尚未实际上班则同步删 Project Experience；已发生成本已计入</li>
+            <li><strong>保留</strong> David Lee — Booking 02/07–16/07</li>
+            <li><strong>保留</strong> Sarah Thompson — Booking 06/07–24/07</li>
+          </ul>
+          <div class="note-banner" style="margin-top:12px;">
+            Calendar：新增写入占用；删除释放剩余占用；改期时范围外恢复为空闲，范围内写入 booking。
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer-bar">
+      <div class="footer-hint" id="footerHint">Step 1 / 3 · 筛选项目并修改信息与人员</div>
+      <div class="btn-group">
+        <button type="button" class="btn btn-secondary" id="btnBack" disabled>上一步</button>
+        <button type="button" class="btn btn-primary" id="btnNext">下一步：预算校验</button>
+        <button type="button" class="btn btn-success" id="btnSave" style="display:none;">确认修改并保存</button>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      let current = 1;
+      const total = 3;
+      const labels = {
+        1: { next: "下一步：预算校验", hint: "Step 1 / 3 · 筛选项目并修改信息与人员" },
+        2: { next: "下一步：确认修改", hint: "Step 2 / 3 · 超预算仅警告，仍可继续" },
+        3: { next: "", hint: "Step 3 / 3 · 确认后写入三表（仅 UI 演示）" },
+      };
+
+      function go(step) {
+        current = step;
+        for (let i = 1; i <= total; i++) {
+          document.getElementById("panel" + i).classList.toggle("active", i === step);
+          const btn = document.getElementById("stepBtn" + i);
+          btn.classList.toggle("active", i === step);
+          btn.classList.toggle("done", i < step);
+        }
+        document.getElementById("btnBack").disabled = step === 1;
+        document.getElementById("btnNext").style.display = step === total ? "none" : "inline-block";
+        document.getElementById("btnSave").style.display = step === total ? "inline-block" : "none";
+        if (step < total) document.getElementById("btnNext").textContent = labels[step].next;
+        document.getElementById("footerHint").textContent = labels[step].hint;
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      document.getElementById("btnNext").addEventListener("click", function () {
+        if (current < total) go(current + 1);
+      });
+      document.getElementById("btnBack").addEventListener("click", function () {
+        if (current > 1) go(current - 1);
+      });
+      document.querySelectorAll(".stepper-item").forEach(function (el) {
+        el.addEventListener("click", function () { go(Number(el.getAttribute("data-goto"))); });
+      });
+      document.getElementById("btnSave").addEventListener("click", function () {
+        alert("【UI 演示】将更新 Project List / Staff Calendar / Project Experience。\n本页不执行真实写入。");
+      });
+
+      // Project list selection (visual only)
+      document.querySelectorAll(".project-item").forEach(function (el) {
+        el.addEventListener("click", function () {
+          document.querySelectorAll(".project-item").forEach(function (x) { x.classList.remove("active"); });
+          el.classList.add("active");
+        });
+      });
+
+      // Add staff drawer
+      var drawer = document.getElementById("addStaffDrawer");
+      document.getElementById("btnAddStaff").addEventListener("click", function () {
+        drawer.classList.add("open");
+        drawer.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      });
+      document.getElementById("btnCloseDrawer").addEventListener("click", function () {
+        drawer.classList.remove("open");
+      });
+      document.getElementById("btnConfirmAdd").addEventListener("click", function () {
+        drawer.classList.remove("open");
+        alert("【UI 演示】已将所选员工加入本项目 Booking（不写数据）。");
+      });
+      document.getElementById("btnRemoveStaff").addEventListener("click", function () {
+        alert("【UI 演示】将释放所选员工在项目剩余期间的 Calendar 占用。");
+      });
+
+      function setBudget(ok) {
+        document.getElementById("budOk").style.display = ok ? "flex" : "none";
+        document.getElementById("budWarn").style.display = ok ? "none" : "flex";
+        document.getElementById("costCard").className = "metric-card " + (ok ? "ok" : "over");
+        document.getElementById("remainCard").className = "metric-card " + (ok ? "ok" : "over");
+        document.getElementById("costVal").textContent = ok ? "¥ 168,900" : "¥ 226,400";
+        document.getElementById("remainVal").textContent = ok ? "¥ 31,100" : "− ¥ 26,400";
+      }
+      document.getElementById("demoOk").addEventListener("click", function () { setBudget(true); });
+      document.getElementById("demoWarn").addEventListener("click", function () { setBudget(false); });
+
+      document.querySelectorAll('input[name="newStaff"]').forEach(function (radio) {
+        radio.addEventListener("change", function () {
+          document.querySelectorAll('input[name="newStaff"]').forEach(function (r) {
+            r.closest("tr").classList.toggle("selected-row", r.checked);
+          });
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

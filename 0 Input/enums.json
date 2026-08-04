@@ -1,0 +1,88 @@
+{
+  "Location": [
+    "BJ",
+    "CD",
+    "CQ",
+    "GZ",
+    "HK",
+    "HZ",
+    "NJ",
+    "SH",
+    "SZ"
+  ],
+  "Grade": [
+    "P",
+    "E",
+    "D",
+    "C",
+    "B1",
+    "B2",
+    "B3",
+    "A1",
+    "A2",
+    "S"
+  ],
+  "Region": [
+    "ECN - SH & HZ TS",
+    "ECN - BJ TS",
+    "SCN - GZ & SZ TS",
+    "HK"
+  ],
+  "CN_HK": [
+    "CN",
+    "HK"
+  ],
+  "Project_direction": [
+    "Domestic",
+    "Outbound"
+  ],
+  "Client_type": [
+    "MNC",
+    "PEVC",
+    "SOE",
+    "Other"
+  ],
+  "Sector": [
+    "IM - Auto",
+    "TMT",
+    "Life Sciences",
+    "Real Estate & Building",
+    "Mining",
+    "Consumer & Retail",
+    "Business service",
+    "ENR",
+    "Infrastructure",
+    "Agriculture",
+    "AI"
+  ],
+  "Project_Role": [
+    "EP",
+    "EM",
+    "Member"
+  ],
+  "day_type": [
+    "workday",
+    "weekend",
+    "holiday"
+  ],
+  "occupancy_type": [
+    "engagement",
+    "opportunity",
+    "opportunity_tentative"
+  ],
+  "leave_ref": [
+    "AL",
+    "S",
+    "E",
+    "ML",
+    "PL"
+  ],
+  "training_ref": [
+    "T",
+    "OT"
+  ],
+  "Currency": [
+    "CNY",
+    "HKD"
+  ]
+}

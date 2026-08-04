@@ -1,0 +1,435 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>数据管理 · National Staffing UI 初稿</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <img class="brand-logo" src="../../03 src/logo.gif" alt="Company logo" />
+        <div class="brand-name">National Staffing</div>
+        <div class="brand-module">模块五 · 数据管理</div>
+      </div>
+      <div class="topbar-meta">UI 初稿 · 示意数据 · 不含业务逻辑</div>
+    </header>
+
+    <nav class="tabs" aria-label="数据管理">
+      <button type="button" class="tab-btn active" data-tab="enum">枚举值管理</button>
+      <button type="button" class="tab-btn" data-tab="check">数据勾稽校验</button>
+    </nav>
+
+    <!-- ========== ENUM ========== -->
+    <section class="panel active" id="tab-enum">
+      <div class="panel-header">
+        <div>
+          <h2>枚举值管理</h2>
+          <p>集中维护第三章枚举；支持新增 / 修改 / 停用。变更后各模块下拉选项同步读取（原型：Excel/CSV 枚举表或配置文件）。</p>
+        </div>
+        <span class="badge badge-ui">UI Only</span>
+      </div>
+
+      <div class="enum-layout">
+        <aside class="enum-nav">
+          <div class="enum-nav-head">枚举类别</div>
+          <button type="button" class="active" data-enum="Location">Location（办公室）</button>
+          <button type="button" data-enum="Grade">Grade（职级）</button>
+          <button type="button" data-enum="Region">Region（区域）</button>
+          <button type="button" data-enum="CN_HK">CN_HK</button>
+          <button type="button" data-enum="Project_direction">Project Direction</button>
+          <button type="button" data-enum="Client_type">Client Type</button>
+          <button type="button" data-enum="Sector">Sector（行业）</button>
+          <button type="button" data-enum="Project_Role">Project Role</button>
+          <button type="button" data-enum="day_type">day_type</button>
+          <button type="button" data-enum="occupancy_type">occupancy_type</button>
+          <button type="button" data-enum="leave_ref">leave 子类型</button>
+          <button type="button" data-enum="Currency">Currency</button>
+        </aside>
+
+        <div>
+          <div class="toolbar-row" style="margin-bottom:12px;">
+            <h3 class="section-title" style="margin:0;border:none;padding:0;" id="enumTitle">Location（办公室）</h3>
+            <div class="left">
+              <button type="button" class="btn btn-primary" id="btnShowAdd" style="height:34px;padding:0 14px;font-size:0.82rem;">+ 新增枚举值</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data" id="enumTable">
+              <thead>
+                <tr>
+                  <th>代码 / 取值</th>
+                  <th>含义说明</th>
+                  <th>附加映射</th>
+                  <th>状态</th>
+                  <th style="width:120px;">操作</th>
+                </tr>
+              </thead>
+              <tbody id="enumBody">
+                <!-- filled by JS -->
+              </tbody>
+            </table>
+          </div>
+
+          <div class="add-enum-form" id="addEnumForm" style="display:none;">
+            <h4 style="margin:0 0 12px;font-size:0.9rem;">新增 / 编辑枚举值</h4>
+            <div class="form-grid cols-2">
+              <div class="field">
+                <label>代码 / 取值 <span class="req">*</span></label>
+                <input type="text" id="enumCode" placeholder="如 SZ" />
+              </div>
+              <div class="field">
+                <label>含义说明 <span class="req">*</span></label>
+                <input type="text" id="enumLabel" placeholder="如 深圳" />
+              </div>
+              <div class="field">
+                <label>附加映射（可选）</label>
+                <input type="text" id="enumExtra" placeholder="如 CN_HK=CN；Region=SCN" />
+              </div>
+              <div class="field">
+                <label>状态</label>
+                <select id="enumStatus">
+                  <option value="active" selected>启用</option>
+                  <option value="inactive">停用</option>
+                </select>
+              </div>
+            </div>
+            <div class="slot-actions" style="justify-content:flex-end;margin-top:12px;display:flex;gap:8px;">
+              <button type="button" class="btn btn-secondary" id="btnCancelAdd">取消</button>
+              <button type="button" class="btn btn-primary" id="btnSaveEnum">保存（演示）</button>
+            </div>
+          </div>
+
+          <div class="note-banner" style="margin-top:14px;">
+            停用后：各模块下拉不再展示该值，但历史数据中已写入的值仍保留展示。Location 等可维护 CN_HK / Region 映射列。
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== CHECK ========== -->
+    <section class="panel" id="tab-check" style="display:none;">
+      <div class="panel-header">
+        <div>
+          <h2>数据勾稽校验</h2>
+          <p>新建/修改项目后系统可自动跑校验；本页支持手动全量检查，并按「警告 / 阻止」展示结果。</p>
+        </div>
+        <span class="badge badge-ui">UI Only</span>
+      </div>
+
+      <div class="toolbar-row" style="margin-bottom:16px;">
+        <div style="font-size:0.85rem;color:var(--text-secondary);">
+          数据源示意：<code>0 Input/</code> Staff List · Project List · Staff Calendar · Charge Rate · Project Experience
+        </div>
+        <div class="left">
+          <button type="button" class="btn btn-primary" id="btnRunCheck">运行勾稽校验</button>
+        </div>
+      </div>
+
+      <div id="checkEmpty" class="alert alert-info">
+        <span class="alert-icon">i</span>
+        <div>
+          <strong>尚未运行</strong>
+          点击「运行勾稽校验」查看示意结果。正式实现时扫描 Excel/CSV 并输出异常清单。
+        </div>
+      </div>
+
+      <div id="checkResult" style="display:none;">
+        <div class="metric-row compact">
+          <div class="metric-card ok">
+            <div class="label">通过项</div>
+            <div class="value" style="font-size:1.2rem;">2</div>
+          </div>
+          <div class="metric-card">
+            <div class="label">警告</div>
+            <div class="value" style="font-size:1.2rem;color:var(--warning);">3</div>
+          </div>
+          <div class="metric-card over">
+            <div class="label">阻止级</div>
+            <div class="value" style="font-size:1.2rem;">1</div>
+          </div>
+          <div class="metric-card">
+            <div class="label">最近运行</div>
+            <div class="value" style="font-size:0.95rem;">刚刚（示意）</div>
+          </div>
+        </div>
+
+        <h3 class="section-title">校验规则与结果</h3>
+        <div class="table-wrap" style="margin-bottom:16px;">
+          <table class="data">
+            <thead>
+              <tr>
+                <th>校验项</th>
+                <th>规则摘要</th>
+                <th>失败处理</th>
+                <th>本次结果</th>
+                <th>异常数</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>员工存在性</td>
+                <td>Calendar / Experience 中员工须存在于 Staff List</td>
+                <td><span class="sev-warn">警告</span></td>
+                <td>发现异常</td>
+                <td>2</td>
+              </tr>
+              <tr>
+                <td>项目存在性</td>
+                <td>Experience / Calendar 的 Opp_code 须在 Project List</td>
+                <td><span class="sev-warn">警告</span></td>
+                <td>发现异常</td>
+                <td>1</td>
+              </tr>
+              <tr>
+                <td>日期一致性</td>
+                <td>booking 日期须在项目起止范围内</td>
+                <td><span class="sev-block">阻止写入</span></td>
+                <td>通过</td>
+                <td>0</td>
+              </tr>
+              <tr>
+                <td>费率完整性</td>
+                <td>Grade + CN_HK 须能在 Charge Rate 查到</td>
+                <td><span class="sev-warn">警告</span></td>
+                <td>发现异常</td>
+                <td>1</td>
+              </tr>
+              <tr>
+                <td>Calendar 唯一性</td>
+                <td>每位员工每天仅一条 Calendar 记录</td>
+                <td><span class="sev-block">阻止写入</span></td>
+                <td>发现异常</td>
+                <td>1</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="section-title">异常明细（示意）</h3>
+        <div class="table-wrap">
+          <table class="data">
+            <thead>
+              <tr>
+                <th>级别</th>
+                <th>校验项</th>
+                <th>来源表</th>
+                <th>关键键</th>
+                <th>说明</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="sev-warn">警告</span></td>
+                <td>员工存在性</td>
+                <td>Staff Calendar</td>
+                <td>staffNo=XX999</td>
+                <td>Staff List 中找不到该工号</td>
+              </tr>
+              <tr>
+                <td><span class="sev-warn">警告</span></td>
+                <td>员工存在性</td>
+                <td>Project Experience</td>
+                <td>Staff=「旧员工名」</td>
+                <td>姓名无法匹配 Staff List</td>
+              </tr>
+              <tr>
+                <td><span class="sev-warn">警告</span></td>
+                <td>项目存在性</td>
+                <td>Staff Calendar</td>
+                <td>Opp_code=9999</td>
+                <td>Project List 无此 Opp_code</td>
+              </tr>
+              <tr>
+                <td><span class="sev-warn">警告</span></td>
+                <td>费率完整性</td>
+                <td>Staff List → Charge Rate</td>
+                <td>Grade=S · CN_HK=HK</td>
+                <td>费率表缺该组合</td>
+              </tr>
+              <tr>
+                <td><span class="sev-block">阻止</span></td>
+                <td>Calendar 唯一性</td>
+                <td>Staff Calendar</td>
+                <td>SHOFS4 + 2026-07-10</td>
+                <td>同一天存在 2 条记录</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="alert alert-warning" style="margin-top:16px;">
+          <span class="alert-icon">!</span>
+          <div>
+            <strong>处理策略（需求）</strong>
+            警告：标记异常，不强制中断浏览；阻止级：在新建/修改写入路径上拦截保存，直至修复重复 Calendar 或日期越界等问题。
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      var enums = {
+        Location: [
+          { code: "BJ", label: "北京", extra: "CN · NCN TS", status: "active" },
+          { code: "SH", label: "上海", extra: "CN · ECN - SH & HZ TS", status: "active" },
+          { code: "HZ", label: "杭州", extra: "CN · ECN - SH & HZ TS", status: "active" },
+          { code: "HK", label: "香港", extra: "HK · HK", status: "active" },
+          { code: "SZ", label: "深圳", extra: "CN · SCN", status: "active" },
+          { code: "OLD", label: "已废弃办公室", extra: "—", status: "inactive" }
+        ],
+        Grade: [
+          { code: "P", label: "Partner", extra: "—", status: "active" },
+          { code: "D", label: "Senior Manager", extra: "—", status: "active" },
+          { code: "C", label: "Manager", extra: "—", status: "active" },
+          { code: "B1", label: "Senior Associate 1", extra: "—", status: "active" },
+          { code: "A1", label: "Associate 1", extra: "—", status: "active" },
+          { code: "S", label: "Intern / Junior Staff", extra: "—", status: "active" }
+        ],
+        Region: [
+          { code: "NCN TS", label: "北方区域", extra: "Staff List", status: "active" },
+          { code: "ECN - SH & HZ TS", label: "华东-上海杭州", extra: "Staff List", status: "active" },
+          { code: "SCN", label: "华南区域", extra: "Staff List", status: "active" },
+          { code: "HK", label: "香港", extra: "Staff List", status: "active" }
+        ],
+        CN_HK: [
+          { code: "CN", label: "中国大陆", extra: "Charge Rate", status: "active" },
+          { code: "HK", label: "香港", extra: "Charge Rate", status: "active" }
+        ],
+        Project_direction: [
+          { code: "Domestic", label: "国内项目", extra: "—", status: "active" },
+          { code: "Outbound", label: "出海项目", extra: "—", status: "active" }
+        ],
+        Client_type: [
+          { code: "MNC", label: "跨国企业", extra: "—", status: "active" },
+          { code: "PEVC", label: "PE/VC", extra: "—", status: "active" },
+          { code: "SOE", label: "国企", extra: "—", status: "active" },
+          { code: "Other", label: "其他", extra: "—", status: "active" }
+        ],
+        Sector: [
+          { code: "IM - Auto", label: "工业制造-汽车", extra: "—", status: "active" },
+          { code: "TMT", label: "科技、媒体与通信", extra: "—", status: "active" },
+          { code: "Life Sciences", label: "生命科学", extra: "—", status: "active" },
+          { code: "AI", label: "人工智能", extra: "—", status: "active" }
+        ],
+        Project_Role: [
+          { code: "EP", label: "Engagement Partner", extra: "—", status: "active" },
+          { code: "EM", label: "Engagement Manager", extra: "—", status: "active" },
+          { code: "Member", label: "项目成员", extra: "—", status: "active" }
+        ],
+        day_type: [
+          { code: "workday", label: "工作日", extra: "—", status: "active" },
+          { code: "weekend", label: "周末", extra: "—", status: "active" },
+          { code: "holiday", label: "假期", extra: "—", status: "active" }
+        ],
+        occupancy_type: [
+          { code: "engagement", label: "已确认项目", extra: "is_bookable=False", status: "active" },
+          { code: "opportunity", label: "意向项目", extra: "is_bookable=False", status: "active" },
+          { code: "opportunity_tentative", label: "暂定项目", extra: "is_bookable=False", status: "active" },
+          { code: "leave", label: "请假", extra: "is_bookable=False", status: "active" },
+          { code: "training", label: "培训", extra: "is_bookable=False", status: "active" },
+          { code: "None", label: "空闲", extra: "is_bookable=True", status: "active" }
+        ],
+        leave_ref: [
+          { code: "AL", label: "年假", extra: "leave", status: "active" },
+          { code: "S", label: "病假", extra: "leave", status: "active" },
+          { code: "T", label: "培训", extra: "training", status: "active" },
+          { code: "E", label: "考试假", extra: "leave", status: "active" }
+        ],
+        Currency: [
+          { code: "CNY", label: "人民币", extra: "—", status: "active" },
+          { code: "HKD", label: "港币", extra: "—", status: "active" }
+        ]
+      };
+
+      var titles = {
+        Location: "Location（办公室）",
+        Grade: "Grade（职级）",
+        Region: "Region（区域）",
+        CN_HK: "CN_HK",
+        Project_direction: "Project Direction",
+        Client_type: "Client Type",
+        Sector: "Sector（行业）",
+        Project_Role: "Project Role",
+        day_type: "day_type",
+        occupancy_type: "occupancy_type",
+        leave_ref: "leave / training 子类型",
+        Currency: "Currency"
+      };
+
+      var current = "Location";
+
+      function renderEnum(key) {
+        current = key;
+        document.getElementById("enumTitle").textContent = titles[key] || key;
+        var rows = enums[key] || [];
+        document.getElementById("enumBody").innerHTML = rows.map(function (r) {
+          var st = r.status === "active"
+            ? '<span class="status-pill status-active">启用</span>'
+            : '<span class="status-pill status-inactive">停用</span>';
+          var toggle = r.status === "active" ? "停用" : "启用";
+          return "<tr><td><code>" + r.code + "</code></td><td>" + r.label + "</td><td>" + r.extra +
+            "</td><td>" + st + '</td><td><button type="button" class="btn-link btn-edit">编辑</button> · ' +
+            '<button type="button" class="btn-link">' + toggle + "</button></td></tr>";
+        }).join("");
+
+        document.querySelectorAll("#enumBody .btn-edit").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var tr = btn.closest("tr");
+            document.getElementById("addEnumForm").style.display = "block";
+            document.getElementById("enumCode").value = tr.cells[0].innerText.trim();
+            document.getElementById("enumLabel").value = tr.cells[1].innerText.trim();
+            document.getElementById("enumExtra").value = tr.cells[2].innerText.trim();
+          });
+        });
+      }
+
+      renderEnum("Location");
+
+      document.querySelectorAll(".enum-nav button").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          document.querySelectorAll(".enum-nav button").forEach(function (b) { b.classList.remove("active"); });
+          btn.classList.add("active");
+          document.getElementById("addEnumForm").style.display = "none";
+          renderEnum(btn.getAttribute("data-enum"));
+        });
+      });
+
+      document.getElementById("btnShowAdd").addEventListener("click", function () {
+        document.getElementById("addEnumForm").style.display = "block";
+        document.getElementById("enumCode").value = "";
+        document.getElementById("enumLabel").value = "";
+        document.getElementById("enumExtra").value = "";
+        document.getElementById("enumStatus").value = "active";
+      });
+      document.getElementById("btnCancelAdd").addEventListener("click", function () {
+        document.getElementById("addEnumForm").style.display = "none";
+      });
+      document.getElementById("btnSaveEnum").addEventListener("click", function () {
+        alert("【UI 演示】枚举值将写入配置/Excel，并同步到各模块下拉选项。本页不落库。");
+        document.getElementById("addEnumForm").style.display = "none";
+      });
+
+      document.querySelectorAll(".tab-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          document.querySelectorAll(".tab-btn").forEach(function (b) { b.classList.remove("active"); });
+          btn.classList.add("active");
+          var id = btn.getAttribute("data-tab");
+          document.getElementById("tab-enum").style.display = id === "enum" ? "block" : "none";
+          document.getElementById("tab-check").style.display = id === "check" ? "block" : "none";
+        });
+      });
+
+      document.getElementById("btnRunCheck").addEventListener("click", function () {
+        document.getElementById("checkEmpty").style.display = "none";
+        document.getElementById("checkResult").style.display = "block";
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,735 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>新建项目 · National Staffing UI 初稿</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <img class="brand-logo" src="../../03 src/logo.gif" alt="Company logo" />
+        <div class="brand-name">National Staffing</div>
+        <div class="brand-module">模块一 · 新建项目</div>
+      </div>
+      <div class="topbar-meta">UI 初稿 · 示意数据 · 不含业务逻辑</div>
+    </header>
+
+    <!-- Stepper -->
+    <nav class="stepper" aria-label="新建项目步骤">
+      <button type="button" class="stepper-item active" data-goto="1" id="stepBtn1">
+        <span class="stepper-num">1</span>
+        <span class="stepper-label">
+          <strong>项目信息</strong>
+          <span>基本信息 + 坑位要求</span>
+        </span>
+      </button>
+      <button type="button" class="stepper-item" data-goto="2" id="stepBtn2">
+        <span class="stepper-num">2</span>
+        <span class="stepper-label">
+          <strong>预算初校验</strong>
+          <span>按坑位估算成本</span>
+        </span>
+      </button>
+      <button type="button" class="stepper-item" data-goto="3" id="stepBtn3">
+        <span class="stepper-num">3</span>
+        <span class="stepper-label">
+          <strong>智能推荐</strong>
+          <span>选人 + Booking 日期</span>
+        </span>
+      </button>
+      <button type="button" class="stepper-item" data-goto="4" id="stepBtn4">
+        <span class="stepper-num">4</span>
+        <span class="stepper-label">
+          <strong>确认创建</strong>
+          <span>二次校验 + 汇总写入</span>
+        </span>
+      </button>
+    </nav>
+
+    <!-- ========== STEP 1 ========== -->
+    <section class="panel active" id="panel1">
+      <div class="panel-header">
+        <div>
+          <h2>Step 1 · 项目基本信息与人员要求</h2>
+          <p>填写项目信息、共享筛选条件，并按坑位录入 Grade / Office / Booking 日期。</p>
+        </div>
+        <span class="badge badge-ui">UI Only</span>
+      </div>
+
+      <div class="section">
+        <h3 class="section-title">项目基本信息 <span class="hint">对应需求 4.1.1 · 12 项必填</span></h3>
+        <div class="form-grid">
+          <div class="field span-2">
+            <label>项目名称 Engagement Name <span class="req">*</span></label>
+            <input type="text" value="PJ Galaxy" />
+          </div>
+          <div class="field">
+            <label>Opp. code <span class="req">*</span></label>
+            <input type="text" value="652" />
+            <span class="help">唯一键：Opp_code + occupancy_type</span>
+          </div>
+          <div class="field">
+            <label>EP（Engagement Partner） <span class="req">*</span></label>
+            <select>
+              <option>Michael Johnson</option>
+              <option>David Lee</option>
+              <option>Ryan Deng</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>EM（Engagement Manager） <span class="req">*</span></label>
+            <select>
+              <option>Michael Johnson</option>
+              <option selected>Jessica Zhang</option>
+              <option>Christopher Wang</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>项目预算（CNY） <span class="req">*</span></label>
+            <input type="number" value="200000" />
+          </div>
+          <div class="field">
+            <label>FRR <span class="req">*</span></label>
+            <input type="number" step="0.01" min="0" max="1" value="0.20" />
+            <span class="help">范围 0 ~ 1</span>
+          </div>
+          <div class="field">
+            <label>项目开始日期 <span class="req">*</span></label>
+            <input type="date" value="2026-07-02" />
+          </div>
+          <div class="field">
+            <label>项目结束日期 <span class="req">*</span></label>
+            <input type="date" value="2026-07-31" />
+            <span class="help">须 ≥ 开始日期</span>
+          </div>
+          <div class="field">
+            <label>所属行业 Sector <span class="req">*</span></label>
+            <select>
+              <option selected>IM - Auto</option>
+              <option>TMT</option>
+              <option>Life Sciences</option>
+              <option>Real Estate & Building</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Client Type <span class="req">*</span></label>
+            <select>
+              <option>MNC</option>
+              <option>PEVC</option>
+              <option>SOE</option>
+              <option selected>Other</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Project Direction <span class="req">*</span></label>
+            <select>
+              <option>Domestic</option>
+              <option selected>Outbound</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>occupancy_type <span class="req">*</span></label>
+            <select>
+              <option selected>engagement</option>
+              <option>opportunity</option>
+              <option>opportunity_tentative</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3 class="section-title">共享要求 <span class="hint">所有坑位硬性门槛 · 可多选 · 空则跳过该筛</span></h3>
+        <div class="form-grid cols-1" style="display:flex;flex-direction:column;gap:16px;">
+          <div class="field">
+            <label>所属行业 Sector（多选）</label>
+            <div class="chips">
+              <label class="chip"><input type="checkbox" checked /> IM - Auto</label>
+              <label class="chip"><input type="checkbox" checked /> TMT</label>
+              <label class="chip"><input type="checkbox" /> Life Sciences</label>
+              <label class="chip"><input type="checkbox" /> Real Estate & Building</label>
+              <label class="chip"><input type="checkbox" /> Mining</label>
+            </div>
+          </div>
+          <div class="field">
+            <label>Client Type（多选）</label>
+            <div class="chips">
+              <label class="chip"><input type="checkbox" /> MNC</label>
+              <label class="chip"><input type="checkbox" checked /> PEVC</label>
+              <label class="chip"><input type="checkbox" /> SOE</label>
+              <label class="chip"><input type="checkbox" checked /> Other</label>
+            </div>
+          </div>
+          <div class="field">
+            <label>Project Direction（多选）</label>
+            <div class="chips">
+              <label class="chip"><input type="checkbox" /> Domestic</label>
+              <label class="chip"><input type="checkbox" checked /> Outbound</label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3 class="section-title">个人要求 · 坑位表 <span class="hint">每行一个待填坑位</span></h3>
+        <div class="table-wrap">
+          <table class="data">
+            <thead>
+              <tr>
+                <th style="width:56px">坑位</th>
+                <th>级别 Grade <span style="color:var(--danger)">*</span></th>
+                <th>办公室 Location</th>
+                <th>Booking 开始</th>
+                <th>Booking 结束</th>
+                <th style="width:64px"></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>#1</td>
+                <td>
+                  <select>
+                    <option>D</option>
+                    <option selected>C</option>
+                    <option>B1</option>
+                    <option>A1</option>
+                  </select>
+                </td>
+                <td>
+                  <select>
+                    <option value="">不限</option>
+                    <option selected>SH</option>
+                    <option>BJ</option>
+                    <option>HK</option>
+                    <option>GZ</option>
+                  </select>
+                </td>
+                <td><input type="date" value="2026-07-02" /></td>
+                <td><input type="date" value="2026-07-16" /></td>
+                <td><button type="button" class="btn-link danger">删除</button></td>
+              </tr>
+              <tr>
+                <td>#2</td>
+                <td>
+                  <select>
+                    <option>C</option>
+                    <option selected>B1</option>
+                    <option>A1</option>
+                    <option>A2</option>
+                  </select>
+                </td>
+                <td>
+                  <select>
+                    <option value="" selected>不限</option>
+                    <option>SH</option>
+                    <option>HZ</option>
+                    <option>HK</option>
+                  </select>
+                </td>
+                <td><input type="date" value="2026-07-06" /></td>
+                <td><input type="date" value="2026-07-24" /></td>
+                <td><button type="button" class="btn-link danger">删除</button></td>
+              </tr>
+              <tr>
+                <td>#3</td>
+                <td>
+                  <select>
+                    <option>B1</option>
+                    <option selected>A1</option>
+                    <option>A2</option>
+                    <option>S</option>
+                  </select>
+                </td>
+                <td>
+                  <select>
+                    <option value="">不限</option>
+                    <option selected>SH</option>
+                    <option>NJ</option>
+                  </select>
+                </td>
+                <td><input type="date" value="2026-07-02" /></td>
+                <td><input type="date" value="2026-07-31" /></td>
+                <td><button type="button" class="btn-link danger">删除</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="slot-actions">
+          <button type="button" class="btn-link">+ 添加员工坑位</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== STEP 2 ========== -->
+    <section class="panel" id="panel2">
+      <div class="panel-header">
+        <div>
+          <h2>Step 2 · 预算初步校验</h2>
+          <p>基于坑位 Grade × 工作日 × 8h × FRR 估算成本（示意数字，未接费率表）。</p>
+        </div>
+        <div class="demo-controls">
+          <span class="label">演示状态：</span>
+          <button type="button" class="btn btn-secondary" id="demoBudgetPass" style="height:30px;padding:0 12px;font-size:0.78rem;">通过</button>
+          <button type="button" class="btn btn-secondary" id="demoBudgetFail" style="height:30px;padding:0 12px;font-size:0.78rem;">不足</button>
+        </div>
+      </div>
+
+      <div class="alert alert-success" id="budgetAlertPass">
+        <span class="alert-icon">✓</span>
+        <div>
+          <strong>预算校验通过</strong>
+          估算总成本未超过项目预算，可进入智能推荐。
+        </div>
+      </div>
+      <div class="alert alert-danger" id="budgetAlertFail" style="display:none;">
+        <span class="alert-icon">!</span>
+        <div>
+          <strong>预算不足，请调整 staffing 的数量</strong>
+          估算总成本超出预算，请返回 Step 1 减少坑位或缩短 Booking 日期。
+        </div>
+      </div>
+
+      <div class="metric-row">
+        <div class="metric-card">
+          <div class="label">项目预算</div>
+          <div class="value">¥ 200,000</div>
+          <div class="sub">CNY · FRR = 0.20</div>
+        </div>
+        <div class="metric-card ok" id="metricEst">
+          <div class="label">估算总成本</div>
+          <div class="value" id="metricEstValue">¥ 168,420</div>
+          <div class="sub">3 个坑位合计</div>
+        </div>
+        <div class="metric-card ok" id="metricRemain">
+          <div class="label">剩余预算</div>
+          <div class="value" id="metricRemainValue">¥ 31,580</div>
+          <div class="sub">预算 − 估算成本</div>
+        </div>
+      </div>
+
+      <h3 class="section-title">分坑位成本明细 <span class="hint">示意</span></h3>
+      <div class="table-wrap" style="margin-bottom:16px;">
+        <table class="data">
+          <thead>
+            <tr>
+              <th>坑位</th>
+              <th>Grade</th>
+              <th>CN_HK 假设</th>
+              <th>工作日</th>
+              <th>工时</th>
+              <th>费率 (CNY/h)</th>
+              <th>坑位成本</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>#1</td>
+              <td>C</td>
+              <td>CN</td>
+              <td>10</td>
+              <td>80</td>
+              <td>4,439</td>
+              <td>¥ 71,024</td>
+            </tr>
+            <tr>
+              <td>#2</td>
+              <td>B1</td>
+              <td>CN</td>
+              <td>14</td>
+              <td>112</td>
+              <td>2,216</td>
+              <td>¥ 49,638</td>
+            </tr>
+            <tr>
+              <td>#3</td>
+              <td>A1</td>
+              <td>CN</td>
+              <td>21</td>
+              <td>168</td>
+              <td>923</td>
+              <td>¥ 47,758</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="calc-detail">
+坑位成本_i = 费率_i × (工作日天数 × 8) × FRR<br />
+估算总成本 = Σ 坑位成本_i<br />
+HK 员工费率按 1 HKD = 0.92 CNY 折算后参与计算
+      </div>
+    </section>
+
+    <!-- ========== STEP 3 ========== -->
+    <section class="panel" id="panel3">
+      <div class="panel-header">
+        <div>
+          <h2>Step 3 · 智能推荐可用员工</h2>
+          <p>按坑位输出推荐列表；综合匹配分 = Direction + Sector + Client Type 匹配次数。</p>
+        </div>
+        <span class="badge">示意推荐结果</span>
+      </div>
+
+      <div class="alert alert-info">
+        <span class="alert-icon">i</span>
+        <div>
+          <strong>筛选顺序（示意）</strong>
+          可用性(b1) → Project Direction(b2) → Sector(b3) → Client Type(b4) → Office(b5) → Grade(b6)
+        </div>
+      </div>
+
+      <!-- Slot #1 -->
+      <div class="slot-block">
+        <div class="slot-block-header">
+          <h3>坑位 #1 · Grade C · SH · 02/07 – 16/07</h3>
+          <span class="slot-meta">请选择 1 名员工</span>
+        </div>
+        <div class="table-wrap" style="border:none;border-radius:0;">
+          <table class="data">
+            <thead>
+              <tr>
+                <th class="radio-cell">选</th>
+                <th>姓名</th>
+                <th>StaffNo</th>
+                <th>Grade</th>
+                <th>Location</th>
+                <th>综合分</th>
+                <th>分项得分</th>
+                <th>Booking 起止</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="selected-row">
+                <td class="radio-cell"><input type="radio" name="slot1" checked /></td>
+                <td>David Lee / 王强</td>
+                <td>SHOFS3</td>
+                <td>C</td>
+                <td>SH</td>
+                <td><span class="score-pill">4</span></td>
+                <td class="score-breakdown">Dir 1 · Sector 2 · Client 1</td>
+                <td>
+                  <div style="display:flex;gap:6px;">
+                    <input type="date" value="2026-07-02" style="width:130px;" />
+                    <input type="date" value="2026-07-16" style="width:130px;" />
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <td class="radio-cell"><input type="radio" name="slot1" /></td>
+                <td>Ryan Deng / 邓瑞</td>
+                <td>SHOFS8</td>
+                <td>C</td>
+                <td>SH</td>
+                <td><span class="score-pill">3</span></td>
+                <td class="score-breakdown">Dir 1 · Sector 1 · Client 1</td>
+                <td>
+                  <div style="display:flex;gap:6px;">
+                    <input type="date" value="2026-07-02" style="width:130px;" />
+                    <input type="date" value="2026-07-16" style="width:130px;" />
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <td class="radio-cell"><input type="radio" name="slot1" /></td>
+                <td>Murray Duan / 段默</td>
+                <td>SHOFS11</td>
+                <td>C</td>
+                <td>SH</td>
+                <td><span class="score-pill">2</span></td>
+                <td class="score-breakdown">Dir 1 · Sector 1 · Client 0</td>
+                <td>
+                  <div style="display:flex;gap:6px;">
+                    <input type="date" value="2026-07-02" style="width:130px;" />
+                    <input type="date" value="2026-07-16" style="width:130px;" />
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Slot #2 -->
+      <div class="slot-block">
+        <div class="slot-block-header">
+          <h3>坑位 #2 · Grade B1 · 不限办公室 · 06/07 – 24/07</h3>
+          <span class="slot-meta">请选择 1 名员工</span>
+        </div>
+        <div class="table-wrap" style="border:none;border-radius:0;">
+          <table class="data">
+            <thead>
+              <tr>
+                <th class="radio-cell">选</th>
+                <th>姓名</th>
+                <th>StaffNo</th>
+                <th>Grade</th>
+                <th>Location</th>
+                <th>综合分</th>
+                <th>分项得分</th>
+                <th>Booking 起止</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="selected-row">
+                <td class="radio-cell"><input type="radio" name="slot2" checked /></td>
+                <td>Sarah Thompson / 李娜</td>
+                <td>SHOFS2</td>
+                <td>B1</td>
+                <td>HZ</td>
+                <td><span class="score-pill">3</span></td>
+                <td class="score-breakdown">Dir 1 · Sector 1 · Client 1</td>
+                <td>
+                  <div style="display:flex;gap:6px;">
+                    <input type="date" value="2026-07-06" style="width:130px;" />
+                    <input type="date" value="2026-07-24" style="width:130px;" />
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <td class="radio-cell"><input type="radio" name="slot2" /></td>
+                <td>Emily Chen / 刘婷</td>
+                <td>SHOFS4</td>
+                <td>B1</td>
+                <td>SH</td>
+                <td><span class="score-pill">2</span></td>
+                <td class="score-breakdown">Dir 0 · Sector 1 · Client 1</td>
+                <td>
+                  <div style="display:flex;gap:6px;">
+                    <input type="date" value="2026-07-06" style="width:130px;" />
+                    <input type="date" value="2026-07-24" style="width:130px;" />
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Slot #3 empty example -->
+      <div class="slot-block">
+        <div class="slot-block-header">
+          <h3>坑位 #3 · Grade A1 · SH · 02/07 – 31/07</h3>
+          <span class="slot-meta" style="color:var(--warning);">无合适员工</span>
+        </div>
+        <div class="empty-state">
+          该坑位无合适员工，请尝试放宽 Office 限制或调整 Grade
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== STEP 4 (includes 3b + confirm) ========== -->
+    <section class="panel" id="panel4">
+      <div class="panel-header">
+        <div>
+          <h2>Step 3b / 4 · 预算二次校验与确认创建</h2>
+          <p>基于实际选中员工与 Booking 日期计算精确成本，确认后写入三表。</p>
+        </div>
+        <div class="demo-controls">
+          <span class="label">二次校验：</span>
+          <button type="button" class="btn btn-secondary" id="demoExactPass" style="height:30px;padding:0 12px;font-size:0.78rem;">通过</button>
+          <button type="button" class="btn btn-secondary" id="demoExactFail" style="height:30px;padding:0 12px;font-size:0.78rem;">不足</button>
+        </div>
+      </div>
+
+      <div class="alert alert-success" id="exactAlertPass">
+        <span class="alert-icon">✓</span>
+        <div>
+          <strong>预算校验通过</strong>
+          精确总成本未超过预算，可确认创建项目。
+        </div>
+      </div>
+      <div class="alert alert-warning" id="exactAlertFail" style="display:none;">
+        <span class="alert-icon">!</span>
+        <div>
+          <strong>预算不足，请调整 staffing 的预定时间</strong>
+          精确成本超出预算。可返回 Step 3 调整 Booking，或（按修改项目规则）强制保存——新建流程建议先调整。
+        </div>
+      </div>
+
+      <div class="metric-row">
+        <div class="metric-card">
+          <div class="label">项目预算</div>
+          <div class="value">¥ 200,000</div>
+        </div>
+        <div class="metric-card ok" id="exactCostCard">
+          <div class="label">精确总成本</div>
+          <div class="value" id="exactCostValue">¥ 152,310</div>
+          <div class="sub">已选 2 人 · 实际 Booking</div>
+        </div>
+        <div class="metric-card ok" id="exactRemainCard">
+          <div class="label">剩余预算</div>
+          <div class="value" id="exactRemainValue">¥ 47,690</div>
+        </div>
+      </div>
+
+      <div class="summary-grid">
+        <div class="summary-card">
+          <h3>项目信息汇总</h3>
+          <dl class="kv-list">
+            <dt>Engagement</dt>
+            <dd>PJ Galaxy</dd>
+            <dt>Opp. code</dt>
+            <dd>652</dd>
+            <dt>EP / EM</dt>
+            <dd>Michael Johnson / Jessica Zhang</dd>
+            <dt>Sector</dt>
+            <dd>IM - Auto</dd>
+            <dt>Client / Dir</dt>
+            <dd>Other · Outbound</dd>
+            <dt>日期</dt>
+            <dd>02/07/2026 – 31/07/2026</dd>
+            <dt>占用类型</dt>
+            <dd><span class="tag tag-engagement">engagement</span></dd>
+            <dt>预算 / FRR</dt>
+            <dd>¥ 200,000 · 0.20</dd>
+          </dl>
+        </div>
+        <div class="summary-card">
+          <h3>Booking 成员清单</h3>
+          <div class="table-wrap" style="border:none;">
+            <table class="data">
+              <thead>
+                <tr>
+                  <th>角色</th>
+                  <th>员工</th>
+                  <th>Grade</th>
+                  <th>Booking</th>
+                  <th>预估成本</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Member</td>
+                  <td>David Lee<br /><span style="font-size:0.72rem;color:var(--text-muted);">SHOFS3</span></td>
+                  <td>C</td>
+                  <td>02/07 – 16/07</td>
+                  <td>¥ 71,024</td>
+                </tr>
+                <tr>
+                  <td>Member</td>
+                  <td>Sarah Thompson<br /><span style="font-size:0.72rem;color:var(--text-muted);">SHOFS2</span></td>
+                  <td>B1</td>
+                  <td>06/07 – 24/07</td>
+                  <td>¥ 81,286</td>
+                </tr>
+                <tr>
+                  <td colspan="4" style="text-align:right;font-weight:600;">合计</td>
+                  <td style="font-weight:700;">¥ 152,310</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="note-banner">
+        确认创建后将写入：<strong>Project List</strong>（新增项目）·
+        <strong>Staff Calendar</strong>（占用工作日，is_bookable=False）·
+        <strong>Project Experience</strong>（成员经历；EM 写 EM，其余写 Member；EP 不写入）
+      </div>
+    </section>
+
+    <!-- Footer actions -->
+    <footer class="footer-bar">
+      <div class="footer-hint" id="footerHint">Step 1 / 4 · 填写项目信息后进入预算校验</div>
+      <div class="btn-group">
+        <button type="button" class="btn btn-secondary" id="btnBack" disabled>上一步</button>
+        <button type="button" class="btn btn-primary" id="btnNext">下一步：预算初校验</button>
+        <button type="button" class="btn btn-success" id="btnCreate" style="display:none;">创建项目</button>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      let current = 1;
+      const total = 4;
+      const labels = {
+        1: { next: "下一步：预算初校验", hint: "Step 1 / 4 · 填写项目信息后进入预算校验" },
+        2: { next: "下一步：智能推荐", hint: "Step 2 / 4 · 预算通过后方可进入推荐（UI 演示可强制切换）" },
+        3: { next: "下一步：二次校验与确认", hint: "Step 3 / 4 · 为每个坑位确认人选与 Booking 日期" },
+        4: { next: "", hint: "Step 4 / 4 · 确认汇总后创建项目（仅 UI，不写入数据）" },
+      };
+
+      const panels = {
+        1: document.getElementById("panel1"),
+        2: document.getElementById("panel2"),
+        3: document.getElementById("panel3"),
+        4: document.getElementById("panel4"),
+      };
+
+      function go(step) {
+        current = step;
+        for (let i = 1; i <= total; i++) {
+          panels[i].classList.toggle("active", i === step);
+          const btn = document.getElementById("stepBtn" + i);
+          btn.classList.toggle("active", i === step);
+          btn.classList.toggle("done", i < step);
+        }
+        document.getElementById("btnBack").disabled = step === 1;
+        document.getElementById("btnNext").style.display = step === total ? "none" : "inline-block";
+        document.getElementById("btnCreate").style.display = step === total ? "inline-block" : "none";
+        if (step < total) {
+          document.getElementById("btnNext").textContent = labels[step].next;
+        }
+        document.getElementById("footerHint").textContent = labels[step].hint;
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      document.getElementById("btnNext").addEventListener("click", function () {
+        if (current < total) go(current + 1);
+      });
+      document.getElementById("btnBack").addEventListener("click", function () {
+        if (current > 1) go(current - 1);
+      });
+      document.querySelectorAll(".stepper-item").forEach(function (el) {
+        el.addEventListener("click", function () {
+          go(Number(el.getAttribute("data-goto")));
+        });
+      });
+      document.getElementById("btnCreate").addEventListener("click", function () {
+        alert("【UI 演示】此处将写入 Project List / Staff Calendar / Project Experience。\n本页仅为界面初稿，不执行真实写入。");
+      });
+
+      // Demo: budget pass/fail
+      function setBudgetState(ok) {
+        document.getElementById("budgetAlertPass").style.display = ok ? "flex" : "none";
+        document.getElementById("budgetAlertFail").style.display = ok ? "none" : "flex";
+        const est = document.getElementById("metricEst");
+        const rem = document.getElementById("metricRemain");
+        est.className = "metric-card " + (ok ? "ok" : "over");
+        rem.className = "metric-card " + (ok ? "ok" : "over");
+        document.getElementById("metricEstValue").textContent = ok ? "¥ 168,420" : "¥ 248,900";
+        document.getElementById("metricRemainValue").textContent = ok ? "¥ 31,580" : "− ¥ 48,900";
+      }
+      document.getElementById("demoBudgetPass").addEventListener("click", function () { setBudgetState(true); });
+      document.getElementById("demoBudgetFail").addEventListener("click", function () { setBudgetState(false); });
+
+      function setExactState(ok) {
+        document.getElementById("exactAlertPass").style.display = ok ? "flex" : "none";
+        document.getElementById("exactAlertFail").style.display = ok ? "none" : "flex";
+        const c = document.getElementById("exactCostCard");
+        const r = document.getElementById("exactRemainCard");
+        c.className = "metric-card " + (ok ? "ok" : "over");
+        r.className = "metric-card " + (ok ? "ok" : "over");
+        document.getElementById("exactCostValue").textContent = ok ? "¥ 152,310" : "¥ 226,400";
+        document.getElementById("exactRemainValue").textContent = ok ? "¥ 47,690" : "− ¥ 26,400";
+      }
+      document.getElementById("demoExactPass").addEventListener("click", function () { setExactState(true); });
+      document.getElementById("demoExactFail").addEventListener("click", function () { setExactState(false); });
+
+      // Highlight selected recommendation rows
+      document.querySelectorAll('input[type="radio"]').forEach(function (radio) {
+        radio.addEventListener("change", function () {
+          const name = radio.name;
+          document.querySelectorAll('input[name="' + name + '"]').forEach(function (r) {
+            r.closest("tr").classList.toggle("selected-row", r.checked);
+          });
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

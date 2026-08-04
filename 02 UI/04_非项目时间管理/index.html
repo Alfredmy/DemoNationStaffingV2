@@ -1,0 +1,462 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>非项目时间管理 · National Staffing UI 初稿</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <img class="brand-logo" src="../../03 src/logo.gif" alt="Company logo" />
+        <div class="brand-name">National Staffing</div>
+        <div class="brand-module">模块 · 非项目时间管理</div>
+      </div>
+      <div class="topbar-meta">UI 初稿 · 示意数据 · 不含业务逻辑</div>
+    </header>
+
+    <nav class="tabs" aria-label="非项目时间操作">
+      <button type="button" class="tab-btn active" data-tab="add">新增 leave / training</button>
+      <button type="button" class="tab-btn" data-tab="del">删除非项目时间</button>
+    </nav>
+
+    <!-- ========== ADD ========== -->
+    <section class="panel active tab-panel" id="tab-add">
+      <div class="panel-header">
+        <div>
+          <h2>新增非项目时间</h2>
+          <p>仅写入 Staff Calendar（leave / training）。不涉及预算、Project List、Project Experience、推荐算法。</p>
+        </div>
+        <span class="badge badge-ui">UI Only</span>
+      </div>
+
+      <div class="alert alert-info">
+        <span class="alert-icon">i</span>
+        <div>
+          <strong>工作流</strong>
+          选人与类型 → 冲突校验（有冲突可确认后仍写入）→ 确认新增写入 Calendar。
+        </div>
+      </div>
+
+      <div class="add-layout">
+      <div class="section">
+        <h3 class="section-title">录入信息</h3>
+        <div class="form-grid cols-2">
+          <div class="field span-2">
+            <label>员工姓名 <span class="req">*</span></label>
+            <input type="text" id="staffSearch" placeholder="输入英文或中文姓名检索…" value="李娜" autocomplete="off" />
+            <span class="help">与排班日历相同：对 Staff / Chinese 两列 OR 模糊匹配（Excel + Pandas）</span>
+            <div class="search-results" id="staffResults"></div>
+            <div class="selected-staff" id="selectedStaff">
+              已选：<strong>Sarah Thompson / 李娜</strong> · SHOFS2 · HZ · B1
+            </div>
+          </div>
+          <div class="field">
+            <label>占用类型</label>
+            <select id="occType">
+              <option value="leave" selected>leave</option>
+              <option value="training">training</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>占用子类型 occupancy_ref</label>
+            <select id="occRef"></select>
+            <span class="help">随占用类型联动</span>
+          </div>
+          <div class="field">
+            <label>开始日期 <span class="req">*</span></label>
+            <input type="date" value="2026-07-13" />
+          </div>
+          <div class="field">
+            <label>结束日期 <span class="req">*</span></label>
+            <input type="date" value="2026-07-15" />
+            <span class="help">须 ≥ 开始日期</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="section" id="weekCalSection">
+        <div class="toolbar-row" style="margin-bottom:10px;">
+          <h3 class="section-title" style="margin:0;border:none;padding:0;">当月占用预览 <span class="hint" id="weekRangeLabel">2026 年 7 月 · 示意</span></h3>
+          <div class="left">
+            <button type="button" class="btn btn-secondary" id="btnPrevWeek" style="height:30px;padding:0 10px;font-size:0.75rem;">上一月</button>
+            <button type="button" class="btn btn-secondary" id="btnThisWeek" style="height:30px;padding:0 10px;font-size:0.75rem;">本月</button>
+            <button type="button" class="btn btn-secondary" id="btnNextWeek" style="height:30px;padding:0 10px;font-size:0.75rem;">下一月</button>
+          </div>
+        </div>
+        <p style="margin:0 0 10px;font-size:0.78rem;color:var(--text-muted);">
+          选中员工后自动加载；默认展示<strong>本月</strong>占用。
+        </p>
+        <div class="mini-cal month-preview" id="weekCalGrid" aria-label="当月占用预览">
+          <div class="dow">一</div><div class="dow">二</div><div class="dow">三</div><div class="dow">四</div><div class="dow">五</div><div class="dow">六</div><div class="dow">日</div>
+        </div>
+        <div class="cal-legend-inline">
+          <span>黄 = leave</span>
+          <span>浅橙 = training</span>
+          <span>绿 = 项目占用（不可在此删除）</span>
+        </div>
+      </div>
+      </div>
+
+      <div class="section">
+        <h3 class="section-title">冲突校验（示意）</h3>
+        <div class="demo-controls" style="margin-bottom:12px;">
+          <span class="label">演示：</span>
+          <button type="button" class="btn btn-secondary" id="demoNoConflict" style="height:30px;padding:0 12px;font-size:0.78rem;">无冲突</button>
+          <button type="button" class="btn btn-secondary" id="demoConflict" style="height:30px;padding:0 12px;font-size:0.78rem;">有冲突</button>
+        </div>
+
+        <div class="alert alert-success" id="conflictOk">
+          <span class="alert-icon">✓</span>
+          <div>
+            <strong>无冲突</strong>
+            所选工作日均可写入 leave/training。
+          </div>
+        </div>
+        <div class="alert alert-warning" id="conflictWarn" style="display:none;">
+          <span class="alert-icon">!</span>
+          <div>
+            <strong>存在占用冲突</strong>
+            以下日期已有 engagement / leave / training 等占用。确认后仍可覆盖写入（原型规则：提示后确认再写）。
+            <ul class="conflict-list">
+              <li>2026-07-14 · engagement · PJ Galaxy</li>
+              <li>2026-07-15 · training · T</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer-bar" style="position:static;">
+        <div class="footer-hint">写入：工作日 occupancy_type / occupancy_ref，is_bookable=False；周末/假日保持原样</div>
+        <div class="btn-group">
+          <button type="button" class="btn btn-primary" id="btnAddConfirm">确认新增</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== DELETE ========== -->
+    <section class="panel tab-panel" id="tab-del" style="display:none;">
+      <div class="panel-header">
+        <div>
+          <h2>删除非项目时间</h2>
+          <p>选择员工 → 勾选 leave/training 记录 → 确认后释放为空闲（不改周末/公共假日）。</p>
+        </div>
+        <span class="badge badge-ui">UI Only</span>
+      </div>
+
+      <div class="section">
+        <h3 class="section-title">选择员工</h3>
+        <div class="form-grid cols-2">
+          <div class="field">
+            <label>员工姓名 <span class="req">*</span></label>
+            <input type="text" id="delStaffSearch" placeholder="输入英文或中文姓名检索…" value="李娜" />
+            <span class="help">中英 OR 匹配，同排班日历 / 新增页</span>
+          </div>
+          <div class="field">
+            <label>筛选占用类型</label>
+            <select>
+              <option value="">全部 leave + training</option>
+              <option>leave</option>
+              <option>training</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="section" style="margin:0;">
+          <h3 class="section-title">该员工 leave / training 记录</h3>
+          <div class="table-wrap">
+            <table class="data">
+              <thead>
+                <tr>
+                  <th style="width:40px;">选</th>
+                  <th>类型</th>
+                  <th>子类型</th>
+                  <th>开始</th>
+                  <th>结束</th>
+                  <th>天数（示意）</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="record-row selected">
+                  <td><input type="checkbox" checked /></td>
+                  <td>leave</td>
+                  <td>AL · 年假</td>
+                  <td>13/07/2026</td>
+                  <td>15/07/2026</td>
+                  <td>3</td>
+                </tr>
+                <tr class="record-row">
+                  <td><input type="checkbox" /></td>
+                  <td>leave</td>
+                  <td>S · 病假</td>
+                  <td>22/07/2026</td>
+                  <td>22/07/2026</td>
+                  <td>1</td>
+                </tr>
+                <tr class="record-row">
+                  <td><input type="checkbox" /></td>
+                  <td>training</td>
+                  <td>T · 培训</td>
+                  <td>28/07/2026</td>
+                  <td>29/07/2026</td>
+                  <td>2</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p style="font-size:0.78rem;color:var(--text-muted);margin:10px 0 0;">
+            Streamlit：可用 <code>st.dataframe</code> 多选，或每行 checkbox。
+          </p>
+        </div>
+
+        <div class="section" style="margin:0;">
+          <h3 class="section-title">当月占位预览 <span class="hint">示意</span></h3>
+          <div class="mini-cal" aria-hidden="true">
+            <div class="dow">一</div><div class="dow">二</div><div class="dow">三</div><div class="dow">四</div><div class="dow">五</div><div class="dow">六</div><div class="dow">日</div>
+            <div class="d muted">29</div><div class="d muted">30</div>
+            <div class="d">1</div><div class="d">2</div><div class="d">3</div><div class="d muted">4</div><div class="d muted">5</div>
+            <div class="d busy" title="engagement">G</div><div class="d busy">G</div><div class="d busy">G</div><div class="d busy">G</div><div class="d busy">G</div><div class="d muted">11</div><div class="d muted">12</div>
+            <div class="d leave" title="AL">AL</div><div class="d leave">AL</div><div class="d leave">AL</div><div class="d">16</div><div class="d">17</div><div class="d muted">18</div><div class="d muted">19</div>
+            <div class="d">20</div><div class="d leave" title="S">S</div><div class="d">22</div><div class="d">23</div><div class="d">24</div><div class="d muted">25</div><div class="d muted">26</div>
+            <div class="d">27</div><div class="d training" title="T">T</div><div class="d training">T</div><div class="d">30</div><div class="d">31</div><div class="d muted">1</div><div class="d muted">2</div>
+          </div>
+          <div class="gantt-legend" style="margin-top:12px;display:flex;flex-wrap:wrap;gap:10px;font-size:0.75rem;color:var(--text-secondary);">
+            <span>黄 = leave · 浅橙 = training · 绿 = 项目占用（不可在此删除）</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="alert alert-danger" style="margin-top:18px;">
+        <span class="alert-icon">!</span>
+        <div>
+          <strong>删除将释放占用</strong>
+          选中区间：occupancy_type / occupancy_ref → None，is_bookable → True。项目 engagement 记录不会出现在本列表，也不会被本模块删除。
+        </div>
+      </div>
+
+      <div class="footer-bar" style="position:static;">
+        <div class="footer-hint">仅操作 Staff Calendar · 不写 Project List / Project Experience</div>
+        <div class="btn-group">
+          <button type="button" class="btn btn-secondary" id="btnDelCancel">取消</button>
+          <button type="button" class="btn btn-primary" id="btnDelConfirm" style="background:var(--danger);">确认删除</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      // Demo month occupancy: day -> { type, label }
+      var monthDemo = {
+        SHOFS2: {
+          6: { type: "busy", label: "G" }, 7: { type: "busy", label: "G" }, 8: { type: "busy", label: "G" },
+          9: { type: "busy", label: "G" }, 10: { type: "busy", label: "G" },
+          13: { type: "leave", label: "AL" }, 14: { type: "leave", label: "AL" }, 15: { type: "leave", label: "AL" },
+          21: { type: "leave", label: "S" },
+          28: { type: "training", label: "T" }, 29: { type: "training", label: "T" }
+        },
+        SHOFS4: {
+          2: { type: "busy", label: "G" }, 3: { type: "busy", label: "G" },
+          6: { type: "busy", label: "G" }, 7: { type: "busy", label: "G" }, 8: { type: "busy", label: "G" },
+          9: { type: "training", label: "T" }, 10: { type: "training", label: "T" }
+        },
+        SHOFS3: {
+          2: { type: "busy", label: "G" }, 3: { type: "busy", label: "G" },
+          6: { type: "busy", label: "G" }, 7: { type: "busy", label: "G" }, 8: { type: "busy", label: "G" },
+          9: { type: "busy", label: "G" }, 10: { type: "busy", label: "G" },
+          13: { type: "busy", label: "G" }, 14: { type: "busy", label: "G" }, 15: { type: "busy", label: "G" }, 16: { type: "busy", label: "G" }
+        }
+      };
+
+      var staffPool = [
+        { no: "SHOFS2", en: "Sarah Thompson", zh: "李娜", loc: "HZ", grade: "B1" },
+        { no: "SHOFS4", en: "Emily Chen", zh: "刘婷", loc: "SH", grade: "B1" },
+        { no: "SHOFS3", en: "David Lee", zh: "王强", loc: "SH", grade: "C" }
+      ];
+      var selected = staffPool[0];
+      var viewMonth = { y: 2026, m: 7 }; // 1-based month
+
+      var leaveOpts = [
+        { v: "S", t: "S · 病假 Sick Leave" },
+        { v: "E", t: "E · 考试假 Exam Leave" },
+        { v: "AL", t: "AL · 年假 Annual Leave" },
+        { v: "LB", t: "LB · Leave Bank" },
+        { v: "F", t: "F · Flexible working" },
+        { v: "NP", t: "NP/NPL · 无薪假" },
+        { v: "M", t: "M · 产假" },
+        { v: "P", t: "P · 陪产假" },
+        { v: "ML", t: "ML · 婚假" },
+        { v: "CL", t: "CL · 丧假" },
+        { v: "VL", t: "VL · 疫苗假" },
+        { v: "-1", t: "-1 · 年假（计划/已休）" }
+      ];
+      var trainOpts = [{ v: "T", t: "T · 培训/研讨会 Training/Seminar" }];
+
+      function fillRef(type) {
+        var sel = document.getElementById("occRef");
+        var opts = type === "training" ? trainOpts : leaveOpts;
+        sel.innerHTML = opts.map(function (o) {
+          return '<option value="' + o.v + '"' + (o.v === "AL" ? " selected" : "") + ">" + o.t + "</option>";
+        }).join("");
+      }
+      fillRef("leave");
+      document.getElementById("occType").addEventListener("change", function () {
+        fillRef(this.value);
+      });
+
+      function daysInMonth(y, m) {
+        return new Date(y, m, 0).getDate();
+      }
+
+      function mondayOffset(y, m) {
+        // JS: 0=Sun..6=Sat → Mon-first index 0..6
+        var wd = new Date(y, m - 1, 1).getDay();
+        return wd === 0 ? 6 : wd - 1;
+      }
+
+      function renderMonth(person) {
+        selected = person;
+        document.getElementById("selectedStaff").innerHTML =
+          "已选：<strong>" + person.en + " / " + person.zh + "</strong> · " +
+          person.no + " · " + person.loc + " · " + person.grade;
+        document.getElementById("weekCalSection").style.display = "block";
+        document.getElementById("weekRangeLabel").textContent =
+          viewMonth.y + " 年 " + viewMonth.m + " 月 · 示意";
+
+        var occ = monthDemo[person.no] || {};
+        var startPad = mondayOffset(viewMonth.y, viewMonth.m);
+        var dim = daysInMonth(viewMonth.y, viewMonth.m);
+        var html = "";
+        var i;
+        for (i = 0; i < startPad; i++) {
+          html += '<div class="d muted"></div>';
+        }
+        for (i = 1; i <= dim; i++) {
+          var o = occ[i];
+          var cls = "d";
+          var label = "";
+          if (o) {
+            cls += " " + o.type;
+            label = o.label;
+          }
+          html += '<div class="' + cls + '"><span class="day-num">' + i + '</span>' +
+            (label ? '<span class="occ-label">' + label + "</span>" : "") + "</div>";
+        }
+        // pad end to full weeks
+        var total = startPad + dim;
+        var endPad = (7 - (total % 7)) % 7;
+        for (i = 0; i < endPad; i++) {
+          html += '<div class="d muted"></div>';
+        }
+
+        var grid = document.getElementById("weekCalGrid");
+        grid.innerHTML =
+          '<div class="dow">一</div><div class="dow">二</div><div class="dow">三</div><div class="dow">四</div><div class="dow">五</div><div class="dow">六</div><div class="dow">日</div>' +
+          html;
+      }
+
+      function renderSearchResults(q) {
+        var box = document.getElementById("staffResults");
+        q = (q || "").trim().toLowerCase();
+        if (!q) {
+          box.classList.remove("open");
+          box.innerHTML = "";
+          return;
+        }
+        var hits = staffPool.filter(function (p) {
+          return p.en.toLowerCase().indexOf(q) >= 0 || p.zh.indexOf(q) >= 0 || p.no.toLowerCase().indexOf(q) >= 0;
+        });
+        if (!hits.length) {
+          box.classList.add("open");
+          box.innerHTML = '<div class="search-empty">无匹配员工</div>';
+          return;
+        }
+        box.classList.add("open");
+        box.innerHTML = hits.map(function (p) {
+          return '<button type="button" class="search-item" data-no="' + p.no + '">' +
+            p.en + " / " + p.zh + " · " + p.no + "</button>";
+        }).join("");
+        box.querySelectorAll(".search-item").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var person = staffPool.find(function (p) { return p.no === btn.getAttribute("data-no"); });
+            document.getElementById("staffSearch").value = person.zh;
+            box.classList.remove("open");
+            renderMonth(person);
+          });
+        });
+      }
+
+      document.getElementById("staffSearch").addEventListener("input", function () {
+        renderSearchResults(this.value);
+      });
+      document.getElementById("staffSearch").addEventListener("focus", function () {
+        renderSearchResults(this.value);
+      });
+
+      document.getElementById("btnThisWeek").addEventListener("click", function () {
+        viewMonth = { y: 2026, m: 7 };
+        if (selected) renderMonth(selected);
+      });
+      document.getElementById("btnPrevWeek").addEventListener("click", function () {
+        viewMonth.m -= 1;
+        if (viewMonth.m < 1) { viewMonth.m = 12; viewMonth.y -= 1; }
+        if (selected) renderMonth(selected);
+      });
+      document.getElementById("btnNextWeek").addEventListener("click", function () {
+        viewMonth.m += 1;
+        if (viewMonth.m > 12) { viewMonth.m = 1; viewMonth.y += 1; }
+        if (selected) renderMonth(selected);
+      });
+
+      // initial month preview for default selected staff
+      renderMonth(selected);
+
+      // Tabs
+      document.querySelectorAll(".tab-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          document.querySelectorAll(".tab-btn").forEach(function (b) { b.classList.remove("active"); });
+          btn.classList.add("active");
+          var id = btn.getAttribute("data-tab");
+          document.getElementById("tab-add").style.display = id === "add" ? "block" : "none";
+          document.getElementById("tab-del").style.display = id === "del" ? "block" : "none";
+          document.getElementById("tab-add").classList.toggle("active", id === "add");
+          document.getElementById("tab-del").classList.toggle("active", id === "del");
+        });
+      });
+
+      function setConflict(has) {
+        document.getElementById("conflictOk").style.display = has ? "none" : "flex";
+        document.getElementById("conflictWarn").style.display = has ? "flex" : "none";
+      }
+      document.getElementById("demoNoConflict").addEventListener("click", function () { setConflict(false); });
+      document.getElementById("demoConflict").addEventListener("click", function () { setConflict(true); });
+
+      document.getElementById("btnAddConfirm").addEventListener("click", function () {
+        var has = document.getElementById("conflictWarn").style.display !== "none";
+        if (has) {
+          if (!confirm("存在冲突。确认仍要写入 Staff Calendar？（UI 演示，不落库）")) return;
+        }
+        alert("【UI 演示】将更新 Staff Calendar 工作日 leave/training。\n不写 Project List / Project Experience。");
+      });
+
+      document.getElementById("btnDelConfirm").addEventListener("click", function () {
+        if (!confirm("确认删除所选 leave/training 并释放为空闲？（UI 演示）")) return;
+        alert("【UI 演示】选中区间恢复 is_bookable=True。周末/假日不变。");
+      });
+      document.getElementById("btnDelCancel").addEventListener("click", function () {
+        alert("已取消（UI 演示）");
+      });
+
+      document.querySelectorAll(".record-row input[type=checkbox]").forEach(function (cb) {
+        cb.addEventListener("change", function () {
+          cb.closest("tr").classList.toggle("selected", cb.checked);
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,356 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>排班日历 · National Staffing UI 初稿</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell wide">
+    <header class="topbar">
+      <div class="brand">
+        <img class="brand-logo" src="../../03 src/logo.gif" alt="Company logo" />
+        <div class="brand-name">National Staffing</div>
+        <div class="brand-module">模块 · 项目排班日历</div>
+      </div>
+      <div class="topbar-meta">UI 初稿 · 示意数据 · 不含业务逻辑</div>
+    </header>
+
+    <section class="panel active">
+      <div class="panel-header">
+        <div>
+          <h2>全员排班日历</h2>
+          <p>默认展示当月全部员工；单元格文本为 occupancy_ref，颜色由 occupancy_type（及 leave 子类型）决定。</p>
+        </div>
+        <span class="badge badge-ui">UI Only</span>
+      </div>
+
+      <div class="section">
+        <h3 class="section-title">筛选条件 <span class="hint">年 / 月 / Office / Grade / 姓名 / 工号</span></h3>
+        <div class="filter-bar">
+          <div class="field">
+            <label>年份</label>
+            <select>
+              <option>2025</option>
+              <option selected>2026</option>
+              <option>2027</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>月份</label>
+            <select>
+              <option>6</option>
+              <option selected>7</option>
+              <option>8</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>办公室 Office</label>
+            <select>
+              <option value="">全部</option>
+              <option selected>SH</option>
+              <option>HZ</option>
+              <option>BJ</option>
+              <option>HK</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>职级 Grade</label>
+            <select>
+              <option value="">全部</option>
+              <option>D</option>
+              <option>C</option>
+              <option selected>B1</option>
+              <option>A1</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>姓名</label>
+            <input type="text" placeholder="英文或中文" value="" />
+          </div>
+          <div class="field">
+            <label>工号 StaffNo</label>
+            <input type="text" placeholder="如 SHOFS4" value="" />
+          </div>
+        </div>
+        <div class="filter-actions">
+          <button type="button" class="btn btn-primary">应用筛选</button>
+          <button type="button" class="btn btn-secondary">重置</button>
+        </div>
+      </div>
+
+      <div class="section" style="margin-bottom:0;">
+        <div class="cal-meta">
+          <div><strong>2026 年 7 月</strong> · 示意 6 名员工 · 横轴日期 DD/MM</div>
+          <div>只读视图 · 修改请前往「修改项目」或「非项目时间管理」</div>
+        </div>
+
+        <div class="cal-wrap">
+          <table class="cal">
+            <thead>
+              <tr>
+                <th class="staff-col">员工 · Office · StaffNo · Grade</th>
+                <!-- July 2026 sample days 1–31 abbreviated header row -->
+                <th>01<br />三</th><th>02<br />四</th><th>03<br />五</th><th>04<br />六</th><th>05<br />日</th>
+                <th>06<br />一</th><th>07<br />二</th><th>08<br />三</th><th>09<br />四</th><th>10<br />五</th>
+                <th>11<br />六</th><th>12<br />日</th><th>13<br />一</th><th>14<br />二</th><th>15<br />三</th>
+                <th>16<br />四</th><th>17<br />五</th><th>18<br />六</th><th>19<br />日</th><th>20<br />一</th>
+                <th>21<br />二</th><th>22<br />三</th><th>23<br />四</th><th>24<br />五</th><th>25<br />六</th>
+                <th>26<br />日</th><th>27<br />一</th><th>28<br />二</th><th>29<br />三</th><th>30<br />四</th><th>31<br />五</th>
+              </tr>
+            </thead>
+            <tbody>
+              <!-- Row 1: David Lee — engagement Galaxy mid-month -->
+              <tr>
+                <td class="staff-col">
+                  <div class="staff-name">David Lee / 王强</div>
+                  <div class="staff-sub">SH · SHOFS3 · Grade C</div>
+                </td>
+                <td class="cal-day free"></td>
+                <td class="cal-day engagement" title="engagement · PJ Galaxy">Galaxy</td>
+                <td class="cal-day engagement">Galaxy</td>
+                <td class="cal-day weekend"></td>
+                <td class="cal-day weekend"></td>
+                <td class="cal-day engagement">Galaxy</td>
+                <td class="cal-day engagement">Galaxy</td>
+                <td class="cal-day engagement">Galaxy</td>
+                <td class="cal-day engagement">Galaxy</td>
+                <td class="cal-day engagement">Galaxy</td>
+                <td class="cal-day weekend"></td>
+                <td class="cal-day weekend"></td>
+                <td class="cal-day engagement">Galaxy</td>
+                <td class="cal-day engagement">Galaxy</td>
+                <td class="cal-day engagement">Galaxy</td>
+                <td class="cal-day engagement">Galaxy</td>
+                <td class="cal-day free"></td>
+                <td class="cal-day weekend"></td>
+                <td class="cal-day weekend"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day weekend"></td>
+                <td class="cal-day weekend"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+              </tr>
+
+              <!-- Row 2: Sarah — engagement + leave AL -->
+              <tr>
+                <td class="staff-col">
+                  <div class="staff-name">Sarah Thompson / 李娜</div>
+                  <div class="staff-sub">HZ · SHOFS2 · Grade B1</div>
+                </td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day weekend"></td>
+                <td class="cal-day weekend"></td>
+                <td class="cal-day engagement">Galaxy</td>
+                <td class="cal-day engagement">Galaxy</td>
+                <td class="cal-day engagement">Galaxy</td>
+                <td class="cal-day engagement">Galaxy</td>
+                <td class="cal-day engagement">Galaxy</td>
+                <td class="cal-day weekend"></td>
+                <td class="cal-day weekend"></td>
+                <td class="cal-day leave" title="leave · AL">AL</td>
+                <td class="cal-day leave">AL</td>
+                <td class="cal-day leave">AL</td>
+                <td class="cal-day engagement">Galaxy</td>
+                <td class="cal-day engagement">Galaxy</td>
+                <td class="cal-day weekend"></td>
+                <td class="cal-day weekend"></td>
+                <td class="cal-day engagement">Galaxy</td>
+                <td class="cal-day engagement">Galaxy</td>
+                <td class="cal-day engagement">Galaxy</td>
+                <td class="cal-day engagement">Galaxy</td>
+                <td class="cal-day engagement">Galaxy</td>
+                <td class="cal-day weekend"></td>
+                <td class="cal-day weekend"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+              </tr>
+
+              <!-- Row 3: Emily — opportunity + training -->
+              <tr>
+                <td class="staff-col">
+                  <div class="staff-name">Emily Chen / 刘婷</div>
+                  <div class="staff-sub">SH · SHOFS4 · Grade B1</div>
+                </td>
+                <td class="cal-day free"></td>
+                <td class="cal-day opportunity" title="opportunity · PJ Peak">Peak</td>
+                <td class="cal-day opportunity">Peak</td>
+                <td class="cal-day weekend"></td>
+                <td class="cal-day weekend"></td>
+                <td class="cal-day opportunity">Peak</td>
+                <td class="cal-day opportunity">Peak</td>
+                <td class="cal-day opportunity">Peak</td>
+                <td class="cal-day training" title="training · T">T</td>
+                <td class="cal-day training">T</td>
+                <td class="cal-day weekend"></td>
+                <td class="cal-day weekend"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day weekend"></td>
+                <td class="cal-day weekend"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day weekend"></td>
+                <td class="cal-day weekend"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+              </tr>
+
+              <!-- Row 4: Michael — tentative + sick -->
+              <tr>
+                <td class="staff-col">
+                  <div class="staff-name">Michael Johnson / 张伟</div>
+                  <div class="staff-sub">SH · SHOFS1 · Grade D</div>
+                </td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day weekend"></td>
+                <td class="cal-day weekend"></td>
+                <td class="cal-day opportunity_tentative" title="opportunity_tentative · PJ Nova">Nova</td>
+                <td class="cal-day opportunity_tentative">Nova</td>
+                <td class="cal-day opportunity_tentative">Nova</td>
+                <td class="cal-day opportunity_tentative">Nova</td>
+                <td class="cal-day leave-sick" title="leave · Sick">S</td>
+                <td class="cal-day weekend"></td>
+                <td class="cal-day weekend"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day weekend"></td>
+                <td class="cal-day weekend"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day weekend"></td>
+                <td class="cal-day weekend"></td>
+                <td class="cal-day holiday" title="holiday · PH">PH</td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+              </tr>
+
+              <!-- Row 5: Jessica — mostly free -->
+              <tr>
+                <td class="staff-col">
+                  <div class="staff-name">Jessica Zhang / 张静</div>
+                  <div class="staff-sub">SH · E10086 · Grade C</div>
+                </td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day weekend"></td>
+                <td class="cal-day weekend"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day weekend"></td>
+                <td class="cal-day weekend"></td>
+                <td class="cal-day leave" title="leave · Exam">E</td>
+                <td class="cal-day leave">E</td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day weekend"></td>
+                <td class="cal-day weekend"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day weekend"></td>
+                <td class="cal-day weekend"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+              </tr>
+
+              <!-- Row 6: Christopher — engagement Energy -->
+              <tr>
+                <td class="staff-col">
+                  <div class="staff-name">Christopher Wang / 王宇</div>
+                  <div class="staff-sub">SH · E10023 · Grade C</div>
+                </td>
+                <td class="cal-day free"></td>
+                <td class="cal-day engagement" title="engagement · PJ Energy">Energy</td>
+                <td class="cal-day engagement">Energy</td>
+                <td class="cal-day weekend"></td>
+                <td class="cal-day weekend"></td>
+                <td class="cal-day engagement">Energy</td>
+                <td class="cal-day engagement">Energy</td>
+                <td class="cal-day engagement">Energy</td>
+                <td class="cal-day engagement">Energy</td>
+                <td class="cal-day engagement">Energy</td>
+                <td class="cal-day weekend"></td>
+                <td class="cal-day weekend"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day weekend"></td>
+                <td class="cal-day weekend"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day weekend"></td>
+                <td class="cal-day weekend"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+                <td class="cal-day free"></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="section-title" style="margin-top:20px;">颜色图例 <span class="hint">对齐需求文档颜色对照表</span></h3>
+        <div class="legend-grid">
+          <div class="legend-item"><span class="legend-swatch" style="background:#00ff00;"></span>engagement · 已确认项目</div>
+          <div class="legend-item"><span class="legend-swatch" style="background:#00ffff;"></span>opportunity · 意向项目</div>
+          <div class="legend-item"><span class="legend-swatch" style="background:#ff9900;"></span>opportunity_tentative · 暂定</div>
+          <div class="legend-item"><span class="legend-swatch" style="background:#969696;"></span>weekend / holiday (PH)</div>
+          <div class="legend-item"><span class="legend-swatch" style="background:#ff0000;"></span>leave · S（病假）</div>
+          <div class="legend-item"><span class="legend-swatch" style="background:#ffff00;"></span>leave · AL/E/F/…（其他假）</div>
+          <div class="legend-item"><span class="legend-swatch" style="background:#f8cbad;"></span>training · T</div>
+          <div class="legend-item"><span class="legend-swatch" style="background:#ffffff;"></span>None · 空闲可预订</div>
+        </div>
+      </div>
+    </section>
+  </div>
+</body>
+</html>

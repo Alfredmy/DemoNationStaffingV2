@@ -1,0 +1,19 @@
+# Python / Streamlit
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.env
+.streamlit/secrets.toml
+
+# IDE / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Local backups / scratch
+04 Coding_backup_*/
+ss/
