@@ -9,6 +9,23 @@ pip install -r requirements.txt
 python -m streamlit run app.py
 ```
 
+## 部署到 Streamlit Community Cloud
+
+仓库根目录已有 `requirements.txt` / `runtime.txt`（Python 3.12）。
+
+在 [share.streamlit.io](https://share.streamlit.io) 新建应用时：
+
+| 设置项 | 填写 |
+|--------|------|
+| Repository | `Alfredmy/DemoNationStaffingV2` |
+| Branch | `main` |
+| **Main file path** | `04 Coding/app.py` |
+| Python version | **3.12**（勿用 3.14） |
+
+不要单独填写 `Coding/requirements.txt`（该路径不存在；真实路径是 `04 Coding/requirements.txt`，或直接用根目录 `requirements.txt`）。
+
+说明：Cloud 上对 `0 Input` 的写入在重启后会丢失（无持久磁盘）；演示以只读/会话内写回为主。
+
 ## 目录结构
 
 ```

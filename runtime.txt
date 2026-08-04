@@ -1,0 +1,2 @@
+# Streamlit Community Cloud 会优先读取此文件选择 Python 版本
+python-3.12
