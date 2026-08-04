@@ -211,17 +211,27 @@ def _conflict(staffno, f):
 
 def _do_add(rec, f):
     cal = load_all()["calendar"].copy()
+    # 与日历列对齐为 Timestamp，避免 date/Timestamp 混用导致 isin 匹配失败、覆盖写丢行
+    cal["work_date"] = pd.to_datetime(cal["work_date"])
     cur = f["begin"]
     new = []
     while cur <= f["end"]:
         if cur.weekday() < 5:
-            new.append({"staff_name": rec["Staff"], "StaffNo": rec["StaffNo"], "work_date": cur,
-                        "day_type": "workday", "occupancy_type": f["occ"], "occupancy_ref": f["ref"],
-                        "Opp_code": None, "is_bookable": False, "last_updated": now_stamp()})
+            new.append({
+                "staff_name": rec["Staff"],
+                "StaffNo": rec["StaffNo"],
+                "work_date": pd.Timestamp(cur),
+                "day_type": "workday",
+                "occupancy_type": f["occ"],
+                "occupancy_ref": f["ref"],
+                "Opp_code": None,
+                "is_bookable": False,
+                "last_updated": now_stamp(),
+            })
         cur += timedelta(days=1)
-    # 覆盖写
-    keep = cal[~((cal["StaffNo"] == rec["StaffNo"]) & (cal["work_date"].isin([n["work_date"] for n in new])))]
-    cal = pd.concat([keep, pd.DataFrame(new)], ignore_index=True)
+    days = [n["work_date"] for n in new]
+    mask = (cal["StaffNo"] == rec["StaffNo"]) & (cal["work_date"].isin(days))
+    cal = pd.concat([cal[~mask], pd.DataFrame(new)], ignore_index=True)
     save_staff_calendar(cal)
     from src.data_loader import clear_data_cache
     clear_data_cache()

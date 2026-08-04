@@ -31,7 +31,7 @@ def inject_global_css() -> None:
     # 内联样式：避免被 Streamlit Markdown 父级字号覆盖
     logo_html = (
         f'<img src="data:image/gif;base64,{logo}" class="brand-logo" alt="logo" '
-        f'style="height:56px!important;width:auto!important;display:block;" />'
+        f'style="height:80px!important;width:auto!important;display:block;" />'
         if logo
         else ""
     )
@@ -49,7 +49,7 @@ def inject_global_css() -> None:
     }}
     [data-testid="stMarkdownContainer"] .app-brand .brand-logo,
     .app-brand .brand-logo {{
-      height:56px !important; width:auto !important; max-height:none !important;
+      height:80px !important; width:auto !important; max-height:none !important;
     }}
     [data-testid="stMarkdownContainer"] .app-brand .brand-name,
     .app-brand .brand-name {{
