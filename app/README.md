@@ -13,23 +13,23 @@ python -m streamlit run app.py
 
 仓库根目录已有 `requirements.txt` / `runtime.txt`（Python 3.12）。
 
-在 [share.streamlit.io](https://share.streamlit.io) 新建应用时：
+在 [share.streamlit.io](https://share.streamlit.io) 新建 / 编辑应用时：
 
 | 设置项 | 填写 |
 |--------|------|
 | Repository | `Alfredmy/DemoNationStaffingV2` |
 | Branch | `main` |
-| **Main file path** | `04 Coding/app.py` |
+| **Main file path** | `app/app.py` |
 | Python version | **3.12**（勿用 3.14） |
 
-不要单独填写 `Coding/requirements.txt`（该路径不存在；真实路径是 `04 Coding/requirements.txt`，或直接用根目录 `requirements.txt`）。
+依赖文件用根目录或 `app/requirements.txt`。目录名勿含空格（旧名 `04 Coding` 会导致 Cloud 把路径拆成非法包名）。
 
 说明：Cloud 上对 `0 Input` 的写入在重启后会丢失（无持久磁盘）；演示以只读/会话内写回为主。
 
 ## 目录结构
 
 ```
-04 Coding/
+app/
 ├─ app.py                 # 入口：侧边栏导航 + 全局样式
 ├─ .streamlit/config.toml # 主题（主色 #364add）
 ├─ requirements.txt

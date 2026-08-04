@@ -1,7 +1,7 @@
 """路径与全局常量。"""
 from pathlib import Path
 
-# 04 Coding/src/config.py -> 项目根在向上两级
+# app/src/config.py -> 项目根在向上两级
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 INPUT_DIR = PROJECT_ROOT / "0 Input"
 UI_DIR = PROJECT_ROOT / "02 UI"
