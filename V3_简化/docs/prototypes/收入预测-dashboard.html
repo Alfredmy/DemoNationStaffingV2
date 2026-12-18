@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>收入预测 · Revenue Forecast</title>
+<style>
+  :root{
+    --primary:#00338D; --primary-dark:#001F57; --soft:#E9EEF9;
+    --cobalt:#1E49E2; --pacific:#1CA9C9; --sky:#ACEAFF;
+    --idle:#E4E9F2; --ink:#0C233C; --purple:#7213EA;
+    --gray:#79808F; --gray-value:#5F6880;
+    --muted:#5B6470; --surface:#F4F6FA; --border:#E4E8F0; --text:#0C233C;
+    --shadow:0 1px 2px rgba(12,35,60,.05),0 6px 20px rgba(12,35,60,.06);
+    --radius:14px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html{scroll-behavior:smooth;}
+  body{font-family:"Inter","Segoe UI","Microsoft YaHei",system-ui,sans-serif;
+    background:var(--surface);color:var(--text);font-size:14px;-webkit-font-smoothing:antialiased;}
+  .app{max-width:1360px;margin:0 auto;padding:0 26px 48px;}
+
+  /* ---------- topbar ---------- */
+  .topbar{display:flex;align-items:center;gap:14px;padding:20px 2px 14px;}
+  .logo{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(135deg,var(--cobalt),var(--primary));color:#fff;font-weight:800;font-size:1.05rem;
+    box-shadow:0 6px 14px rgba(0,51,141,.35);}
+  .topbar h1{font-size:1.45rem;font-weight:800;letter-spacing:-.01em;}
+  .topbar .sub{font-size:.74rem;color:var(--muted);margin-top:2px;}
+  .badge{background:var(--soft);color:var(--primary);font-weight:700;font-size:.68rem;
+    padding:4px 11px;border-radius:999px;letter-spacing:.05em;}
+  .spacer{flex:1;}
+  .btn{border:1px solid var(--border);background:#fff;color:var(--text);padding:8px 14px;
+    border-radius:10px;cursor:pointer;font-size:.78rem;font-weight:600;transition:.15s;
+    display:inline-flex;align-items:center;gap:6px;}
+  .btn:hover{border-color:var(--primary);color:var(--primary);transform:translateY(-1px);}
+  .btn.primary{background:var(--primary);color:#fff;border-color:var(--primary);box-shadow:0 4px 12px rgba(0,51,141,.3);}
+  .btn.primary:hover{background:var(--primary-dark);color:#fff;}
+  .btn svg{width:14px;height:14px;}
+
+  .formula{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:0 2px 16px;}
+  .chip{background:#fff;border:1px solid var(--border);border-radius:999px;padding:5px 12px;
+    font-size:.72rem;color:var(--muted);}
+  .chip b{color:var(--text);font-weight:700;}
+  .chip.hl{background:var(--soft);border-color:transparent;color:var(--primary);font-weight:700;}
+
+  /* ---------- filters ---------- */
+  .filters{position:sticky;top:0;z-index:40;background:rgba(244,246,250,.92);backdrop-filter:blur(8px);
+    padding:12px 14px;border-radius:var(--radius);border:1px solid var(--border);
+    display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;box-shadow:var(--shadow);margin-bottom:18px;}
+  .f{display:flex;flex-direction:column;gap:5px;}
+  .f>label{font-size:.64rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:700;}
+  .f input,.f select{border:1px solid var(--border);border-radius:9px;padding:7px 10px;font-size:.8rem;
+    background:#fff;min-width:118px;transition:.15s;color:var(--text);}
+  .f input:focus,.f select:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(0,51,141,.12);}
+  .seg{display:flex;background:#fff;border:1px solid var(--border);border-radius:9px;overflow:hidden;}
+  .seg button{border:none;background:transparent;padding:7px 15px;cursor:pointer;font-size:.76rem;
+    font-weight:700;color:var(--muted);transition:.15s;}
+  .seg button.active{background:var(--primary);color:#fff;}
+  .active-chips{display:none;align-items:center;gap:6px;flex-basis:100%;}
+  .active-chips.show{display:flex;}
+  .achip{background:var(--soft);color:var(--primary);font-size:.68rem;font-weight:700;
+    padding:3px 10px;border-radius:999px;cursor:pointer;}
+  .achip:hover{text-decoration:line-through;}
+
+  /* ---------- KPI ---------- */
+  .kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:16px;}
+  @media(max-width:1080px){.kpis{grid-template-columns:repeat(2,1fr);}}
+  .kpi{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px 13px;
+    box-shadow:var(--shadow);position:relative;overflow:hidden;transition:.2s;}
+  .kpi:hover{transform:translateY(-2px);}
+  .kpi::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;}
+  .kpi.l1::before{background:var(--ink);}
+  .kpi.l2::before{background:var(--cobalt);}
+  .kpi.l3::before{background:var(--pacific);}
+  .kpi.idle::before{background:var(--gray);}
+  .kpi.tent::before{background:var(--purple);}
+  .kpi .label{font-size:.68rem;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.05em;
+    display:flex;align-items:center;gap:6px;}
+  .kpi .label .info{cursor:help;border:1px solid var(--border);border-radius:50%;width:14px;height:14px;
+    font-size:.6rem;display:inline-flex;align-items:center;justify-content:center;color:var(--muted);}
+  .kpi .value{font-size:1.5rem;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin-top:6px;}
+  .kpi.idle .value{color:var(--gray-value);}
+  .kpi.tent .value{color:var(--purple);}
+  .kpi .sub{font-size:.7rem;color:var(--muted);margin-top:5px;font-variant-numeric:tabular-nums;}
+
+  /* ---------- panels ---------- */
+  .grid-main{display:grid;grid-template-columns:1.55fr 1fr;gap:14px;margin-bottom:14px;}
+  .grid-sub{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:14px;}
+  .grid-sub2{display:grid;grid-template-columns:1.2fr 1fr;gap:14px;margin-bottom:14px;}
+  @media(max-width:1080px){.grid-main,.grid-sub,.grid-sub2{grid-template-columns:1fr;}}
+  .panel{background:#fff;border:1px solid var(--border);border-radius:var(--radius);
+    padding:18px 20px;box-shadow:var(--shadow);}
+  .panel .head{display:flex;align-items:center;gap:8px;margin-bottom:2px;}
+  .panel h3{font-size:.92rem;font-weight:800;letter-spacing:-.01em;}
+  .panel .hint{font-size:.7rem;color:var(--muted);margin:3px 0 14px;line-height:1.5;}
+  .pill-sel{background:var(--soft);color:var(--primary);font-size:.66rem;font-weight:700;
+    padding:2px 9px;border-radius:999px;cursor:pointer;display:none;}
+  .pill-sel.show{display:inline-block;}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.7rem;color:var(--muted);margin:2px 0 10px;}
+  .legend .dot{display:inline-block;width:10px;height:10px;border-radius:3px;vertical-align:middle;margin-right:5px;}
+  .legend .sw-l{display:inline-block;width:20px;height:0;vertical-align:middle;margin-right:5px;}
+  .legend .sw-l.l1{border-top:2px dashed #0C233C;}
+  .legend .sw-l.l2{border-top:2px solid #0E7E90;}
+  .legend .sw-l.l3{border-top:2px solid #1634A0;}
+  .legend .sep{color:#C9CFDB;}
+
+  /* area chart */
+  .chart-wrap{width:100%;}
+  .chart-wrap svg{display:block;overflow:visible;}
+  .empty{padding:40px;text-align:center;color:var(--muted);font-size:.8rem;}
+
+  /* donut */
+  .donut-wrap{display:flex;align-items:center;gap:22px;flex-wrap:wrap;}
+  .donut{position:relative;width:158px;height:158px;flex:0 0 auto;}
+  .donut svg{transform:rotate(-90deg);}
+  .donut .center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+  .donut .center b{font-size:1.02rem;font-weight:800;}
+  .donut .center span{font-size:.62rem;color:var(--muted);}
+  .dlist{display:flex;flex-direction:column;gap:9px;flex:1;min-width:170px;}
+  .drow{display:flex;align-items:center;gap:9px;font-size:.74rem;}
+  .drow .sw{width:11px;height:11px;border-radius:3px;flex:0 0 auto;}
+  .drow .nm{color:var(--muted);flex:1;}
+  .drow b{font-variant-numeric:tabular-nums;}
+  .drow .pct{color:var(--muted);font-size:.68rem;width:44px;text-align:right;}
+
+  /* level bar */
+  .lvlbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:#fff;
+    border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);
+    padding:10px 18px;margin-bottom:14px;}
+  .lvlbar .ttl{font-size:.8rem;font-weight:800;}
+  .lvlbar .hint{font-size:.68rem;color:var(--muted);}
+  .lvlbar .seg button{padding:5px 14px;font-size:.72rem;}
+
+  /* mini rows (office / grade / opp / frr) */
+  .mrow{display:flex;align-items:center;gap:10px;font-size:.74rem;margin-bottom:11px;}
+  .mrow:last-child{margin-bottom:0;}
+  .mrow .nm{width:86px;color:var(--muted);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .mrow .track{flex:1;background:var(--surface);border-radius:7px;height:18px;overflow:hidden;display:flex;}
+  .mrow .fill{height:100%;width:0;transition:width .6s cubic-bezier(.2,.7,.3,1);}
+  .mrow .val{width:88px;font-weight:700;font-size:.7rem;font-variant-numeric:tabular-nums;}
+
+  /* busy top10 */
+  .busy-row{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:10px;transition:.15s;
+    margin-bottom:5px;cursor:pointer;}
+  .busy-row:hover{background:var(--surface);}
+  .busy-row .rank{width:22px;height:22px;border-radius:7px;background:var(--soft);color:var(--primary);
+    font-size:.68rem;font-weight:800;display:flex;align-items:center;justify-content:center;flex:0 0 auto;}
+  .busy-row .who{flex:1;line-height:1.25;min-width:0;}
+  .busy-row .who b{font-size:.76rem;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .busy-row .who span{font-size:.64rem;color:var(--muted);}
+  .busy-row .ubar{width:64px;height:6px;border-radius:3px;background:var(--surface);overflow:hidden;flex:0 0 auto;}
+  .busy-row .ubar i{display:block;height:100%;}
+  .busy-row .pct{font-weight:800;font-size:.74rem;width:40px;text-align:right;font-variant-numeric:tabular-nums;}
+
+  /* ---------- table ---------- */
+  .tbl-panel .toolbar{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap;}
+  .toolbar .count{font-size:.72rem;color:var(--muted);}
+  .tbl-wrap{overflow:auto;max-height:420px;border:1px solid var(--border);border-radius:12px;}
+  table{width:100%;border-collapse:collapse;font-size:.76rem;min-width:1050px;}
+  thead th{position:sticky;top:0;background:#FAFBFE;color:var(--muted);font-size:.62rem;
+    text-transform:uppercase;letter-spacing:.05em;font-weight:700;padding:10px 11px;text-align:right;
+    white-space:nowrap;cursor:pointer;user-select:none;z-index:5;border-bottom:1px solid var(--border);}
+  thead th:hover{color:var(--primary);}
+  thead th.sorted{color:var(--primary);}
+  thead th .arrow{font-size:.6rem;margin-left:3px;}
+  thead th:nth-child(1),thead th:nth-child(2),thead th:nth-child(3){text-align:left;}
+  tbody td{padding:9px 11px;border-bottom:1px solid #EEF0F6;text-align:right;
+    font-variant-numeric:tabular-nums;white-space:nowrap;}
+  tbody td:nth-child(1),tbody td:nth-child(2),tbody td:nth-child(3){text-align:left;}
+  tbody tr:hover{background:#F5F7FC;}
+  .avatar{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;
+    border-radius:8px;font-size:.62rem;font-weight:800;color:#fff;margin-right:8px;vertical-align:middle;}
+  .pill{display:inline-block;min-width:46px;text-align:center;padding:3px 9px;border-radius:999px;
+    font-size:.66rem;font-weight:800;}
+  .pill.good{background:var(--soft);color:var(--primary);}
+  .pill.mid{background:#E2F6F9;color:#0E7E90;}
+  .pill.low{background:#EFF1F5;color:var(--gray);}
+  .utilbar{display:inline-block;width:64px;height:6px;border-radius:3px;background:var(--surface);
+    vertical-align:middle;margin-right:7px;overflow:hidden;}
+  .utilbar i{display:block;height:100%;border-radius:3px;}
+
+  /* ---------- notes ---------- */
+  .note{background:#fff;border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);
+    padding:16px 20px;font-size:.74rem;color:var(--text);line-height:1.9;margin-top:16px;}
+  .note b{color:var(--primary);}
+  .note .ttl{font-size:.85rem;font-weight:800;margin-bottom:6px;}
+
+  /* ---------- tooltip / toast ---------- */
+  #tip{position:fixed;z-index:99;background:var(--ink);color:#fff;border-radius:10px;padding:10px 13px;
+    font-size:.72rem;line-height:1.75;pointer-events:none;opacity:0;transition:opacity .12s;
+    box-shadow:0 10px 28px rgba(0,0,0,.3);min-width:170px;}
+  #tip .t{font-weight:800;font-size:.78rem;margin-bottom:4px;color:#B8C7EE;}
+  #tip .r{display:flex;justify-content:space-between;gap:16px;}
+  #tip .r span:first-child{color:#93A0C4;}
+  #toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);
+    background:var(--ink);color:#fff;padding:10px 20px;border-radius:10px;font-size:.76rem;
+    opacity:0;transition:.25s;z-index:120;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.25);}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  @media print{.filters,.btn,.lvlbar{display:none;} .panel,.kpi{box-shadow:none;}}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ======== topbar ======== -->
+  <div class="topbar">
+    <div class="logo">¥</div>
+    <div>
+      <h1>收入预测 <span style="font-size:.85rem;color:var(--muted);font-weight:600;">Revenue Forecast</span></h1>
+      <div class="sub" id="updated">—</div>
+    </div>
+    <span class="badge">ADMIN ONLY</span>
+    <div class="spacer"></div>
+    <button class="btn" id="btnCsv" title="导出当前明细 CSV">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16"/></svg>CSV
+    </button>
+    <button class="btn" id="btnXls" title="导出当前明细 Excel">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16"/></svg>Excel
+    </button>
+  </div>
+
+  <div class="formula">
+    <span class="chip hl">Revenue = hours × FRR × hourly rate</span>
+    <span class="chip">L1 净可用 = <b>8h − leave/training</b></span>
+    <span class="chip">L2 = confirmed + tentative</span>
+    <span class="chip">L3 = 仅 confirmed</span>
+    <span class="chip">未订出 FRR：<b id="frrChip">0.22</b>（可调）</span>
+    <span class="chip">CNY · HKD × 0.92</span>
+    <span class="chip">cancelled 不计入</span>
+    <span class="chip">P / E 不计入收入分析</span>
+  </div>
+
+  <!-- ======== filters ======== -->
+  <div class="filters">
+    <div class="f"><label>时间维度</label>
+      <div class="seg" id="segDim">
+        <button data-dim="week" class="active">按周</button>
+        <button data-dim="month">按月</button>
+      </div>
+    </div>
+    <div class="f"><label>起始</label><input type="date" id="fStart" min="2026-10-12" max="2027-01-03" value="2026-10-12"></div>
+    <div class="f"><label>截止</label><input type="date" id="fEnd" min="2026-10-12" max="2027-01-03" value="2026-12-31"></div>
+    <div class="f"><label>Office</label>
+      <select id="fOffice"><option value="all">全部</option><option>QD</option><option>BJ</option><option>SH</option></select>
+    </div>
+    <div class="f"><label>Grade</label>
+      <select id="fGrade"><option value="all">全部</option><option>D</option><option>C</option><option>B3</option></select>
+    </div>
+    <div class="f"><label>员工</label><input type="text" id="fStaff" placeholder="姓名 / 工号"></div>
+    <div class="f"><label>未订出 FRR</label><input type="number" id="fFrr" step="0.01" value="0.22" style="width:92px"></div>
+    <div class="f"><label>&nbsp;</label><button class="btn primary" id="btnApply">应用筛选</button></div>
+    <div class="f"><label>&nbsp;</label><button class="btn" id="btnReset">重置</button></div>
+    <div class="active-chips" id="activeChips"></div>
+  </div>
+
+  <!-- ======== KPI ======== -->
+  <div class="kpis">
+    <div class="kpi l1">
+      <div class="label">L1 理论收入 <span class="info" title="已订出×Opp FRR + 未订出×可调FRR">?</span></div>
+      <div class="value" id="kL1">—</div>
+      <div class="sub" id="kL1h">—</div>
+    </div>
+    <div class="kpi l2">
+      <div class="label">L2 预期收入 <span class="info" title="confirmed + tentative × 各Opp FRR">?</span></div>
+      <div class="value" id="kL2">—</div>
+      <div class="sub" id="kL2h">—</div>
+    </div>
+    <div class="kpi l3">
+      <div class="label">L3 确认收入 <span class="info" title="仅 confirmed">?</span></div>
+      <div class="value" id="kL3">—</div>
+      <div class="sub" id="kL3h">—</div>
+    </div>
+    <div class="kpi idle">
+      <div class="label">空闲损失 L1−L2 <span class="info" title="未订出 hours × 可调FRR × rate">?</span></div>
+      <div class="value" id="kIdle">—</div>
+      <div class="sub" id="kIdleh">—</div>
+    </div>
+    <div class="kpi tent">
+      <div class="label">Tentative 增量 L2−L3 <span class="info" title="tentative 转正后的增量收入">?</span></div>
+      <div class="value" id="kTent">—</div>
+      <div class="sub" id="kTenth">—</div>
+    </div>
+  </div>
+
+  <!-- ======== main charts ======== -->
+  <div class="grid-main">
+    <div class="panel">
+      <div class="head"><h3>收入构成</h3><span class="pill-sel" id="selChip" title="点击取消下钻">✕ 已下钻</span></div>
+      <div class="hint">堆叠面积：confirmed → tentative → 未订出；三条线标注收入层级 L1 / L2 / L3 · 点击下钻 · 悬停看明细</div>
+      <div class="legend">
+        <span><i class="dot" style="background:#1E49E2"></i>confirmed</span>
+        <span><i class="dot" style="background:#1CA9C9"></i>tentative</span>
+        <span><i class="dot" style="background:#E4E9F2"></i>未订出</span>
+        <span class="sep">｜</span>
+        <span><i class="sw-l l3"></i><b style="color:#1634A0">L3 确认</b></span>
+        <span><i class="sw-l l2"></i><b style="color:#0E7E90">L2 预期</b></span>
+        <span><i class="sw-l l1"></i><b style="color:#0C233C">L1 理论（顶线）</b></span>
+      </div>
+      <div class="chart-wrap" id="revWrap"></div>
+    </div>
+
+    <div class="panel">
+      <div class="head"><h3>小时构成</h3></div>
+      <div class="hint" id="donutScope">全部所选期间</div>
+      <div class="donut-wrap">
+        <div class="donut" id="donut"></div>
+        <div class="dlist" id="dlist"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======== level bar ======== -->
+  <div class="lvlbar">
+    <span class="ttl">分析口径</span>
+    <div class="seg" id="segLvl">
+      <button data-lvl="L1">L1 理论</button>
+      <button data-lvl="L2" class="active">L2 含 tentative</button>
+      <button data-lvl="L3">L3 仅 confirmed</button>
+    </div>
+    <span class="hint">作用于：Office 利用率 · 最忙 TOP10 · Grade 结构 · 项目收入 · FRR 分布 · 员工明细「利用率」列</span>
+  </div>
+
+  <!-- ======== sub panels ======== -->
+  <div class="grid-sub">
+    <div class="panel">
+      <div class="head"><h3>Office 利用率</h3></div>
+      <div class="hint" id="officeHint">—</div>
+      <div id="officeUtil"></div>
+    </div>
+    <div class="panel">
+      <div class="head"><h3>最忙 TOP10</h3></div>
+      <div class="hint" id="busyHint">—</div>
+      <div id="busyTop"></div>
+    </div>
+    <div class="panel">
+      <div class="head"><h3>Grade 收入结构</h3></div>
+      <div class="hint" id="gradeHint">—</div>
+      <div id="gradeMix"></div>
+    </div>
+  </div>
+
+  <!-- ======== opp / frr ======== -->
+  <div class="grid-sub2">
+    <div class="panel">
+      <div class="head"><h3>项目收入 · by Opp</h3></div>
+      <div class="hint" id="oppHint">—</div>
+      <div id="oppList"></div>
+    </div>
+    <div class="panel">
+      <div class="head"><h3>FRR 分布</h3></div>
+      <div class="hint" id="frrHint">—</div>
+      <div id="frrDist"></div>
+    </div>
+  </div>
+
+  <!-- ======== table ======== -->
+  <div class="panel tbl-panel">
+    <div class="head"><h3>员工明细</h3></div>
+    <div class="toolbar">
+      <span class="count" id="tblCount">—</span>
+      <span class="hint" id="tblHint" style="margin:0;font-size:.7rem;color:var(--muted);">点列头排序</span>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead id="thead"></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ======== notes ======== -->
+  <div class="note">
+    <div class="ttl">口径说明</div>
+    · <b>hours</b>：L1 = 8h − leave/training（按 allocation_pct 折算，50% → 扣 4h）；L2 = confirmed + tentative；L3 = 仅 confirmed；L1 − L2 = 未订出；NPT = leave + training hours。weekend / 非工作日不计。<br>
+    · <b>收入</b> = hours × FRR × hourly rate（Grade × CN_HK 费率表，HKD × 0.92 → CNY）。已订出按对应 <b>Opp 的 FRR</b>；未订出按<b>可调 FRR（默认 0.22）</b>。<br>
+    · <b>L1 收入</b> = 已订出×Opp FRR + 未订出×可调 FRR；<b>空闲损失</b> = L1 − L2；<b>tentative 增量</b> = L2 − L3。<br>
+    · <b>仅统计 D / C / B3</b>：P（合伙人）/ E（经理）不产生可计费收入，不参与任何收入分析。<br>
+    · <b>cancelled 项目整行排除</b>（不算也不标注）；仅 Admin 可见；只读模块，不写库。<br>
+    · 起止日期跨度上限 <b>半年</b>，超出自动截断；起点可早至日历最早日期。<br>
+    · 「分析口径」切换作用于 Office 利用率 / 最忙 TOP10 / Grade 结构 / 项目收入 / FRR 分布；L1 口径下利用率为「净可用 ÷ 总工时（扣 NPT）」。<br>
+    · 本页为<b>交互模板</b>：数字为内置演示数据，实装时由 <b>src/revenue_forecast.py</b> 计算替换（todo/T05）。
+  </div>
+</div>
+<div id="tip"></div>
+<div id="toast"></div>
+
+<script>
+/* ============================================================
+   收入预测 Dashboard · 交互模板 v3
+   演示数据由内置小引擎计算：实装时替换为 src/revenue_forecast.py 的输出
+   ============================================================ */
+
+/* ---------- 费率表（演示值；实装用 Charge rate sheet） ---------- */
+const RATE = {CN:{P:1100,E:950,D:850,C:700,B3:550}, HK:{D:1200,C:1000,B3:850}};
+const HKD_TO_CNY = 0.92;
+const rateOf = s => s.cn==="HK" ? RATE.HK[s.grade]*HKD_TO_CNY : RATE.CN[s.grade];
+
+/* ---------- 项目（演示）FRR 挂在 Opp 上 ---------- */
+const OPPS = {
+  "PJ-2601":{frr:0.25},"PJ-2602":{frr:0.20},"PJ-2603":{frr:0.22},
+  "PJ-2604":{frr:0.18},"PJ-2605":{frr:0.20},"PJ-2606":{frr:0.25},
+};
+
+/* ---------- 员工（演示）P/E 不参与收入分析 ---------- */
+const STAFF = [
+  {no:"90000046",name:"Robert Ruiz",cnname:"徐杰",office:"QD",cn:"CN",grade:"D", opps:[{c:"PJ-2601",w:.7},{c:"PJ-2603",w:.3}]},
+  {no:"90000012",name:"陈静",      cnname:"",    office:"QD",cn:"CN",grade:"D", opps:[{c:"PJ-2602",w:1}]},
+  {no:"90000058",name:"David Chen", cnname:"陈大文",office:"SH",cn:"HK",grade:"D", opps:[{c:"PJ-2604",w:.6},{c:"PJ-2605",w:.4}]},
+  {no:"90000044",name:"Jerry Rivera",cnname:"高雅",office:"BJ",cn:"CN",grade:"C", opps:[{c:"PJ-2601",w:.5},{c:"PJ-2602",w:.5}]},
+  {no:"90000051",name:"王芳",      cnname:"",    office:"SH",cn:"CN",grade:"C", opps:[{c:"PJ-2603",w:1}]},
+  {no:"90000062",name:"Sarah Wong",cnname:"黄思", office:"SH",cn:"HK",grade:"C", opps:[{c:"PJ-2605",w:1}]},
+  {no:"90000081",name:"Chen Wei",  cnname:"陈伟", office:"SH",cn:"CN",grade:"C", opps:[{c:"PJ-2604",w:.4},{c:"PJ-2606",w:.6}]},
+  {no:"90000093",name:"孙浩",      cnname:"",    office:"BJ",cn:"CN",grade:"C", opps:[{c:"PJ-2606",w:1}]},
+  {no:"90000073",name:"赵敏",      cnname:"",    office:"BJ",cn:"CN",grade:"B3",opps:[{c:"PJ-2602",w:1}]},
+  {no:"90000085",name:"孙丽",      cnname:"",    office:"QD",cn:"CN",grade:"B3",opps:[{c:"PJ-2603",w:.7},{c:"PJ-2604",w:.3}]},
+  {no:"90000101",name:"吴强",      cnname:"",    office:"QD",cn:"CN",grade:"B3",opps:[{c:"PJ-2601",w:1}]},
+  {no:"90000105",name:"郑爽",      cnname:"",    office:"BJ",cn:"CN",grade:"B3",opps:[{c:"PJ-2605",w:.5},{c:"PJ-2606",w:.5}]},
+  {no:"90000110",name:"冯丽",      cnname:"",    office:"SH",cn:"CN",grade:"B3",opps:[{c:"PJ-2604",w:1}]},
+  {no:"90000118",name:"Tim Wu",    cnname:"吴庭", office:"QD",cn:"HK",grade:"B3",opps:[{c:"PJ-2602",w:.8},{c:"PJ-2603",w:.2}]},
+  /* P / E：不计入收入分析 */
+  {no:"90000029",name:"张伟",cnname:"",office:"BJ",cn:"CN",grade:"E"},
+  {no:"90000070",name:"刘洋",cnname:"",office:"QD",cn:"CN",grade:"E"},
+  {no:"90000037",name:"李雷",cnname:"",office:"QD",cn:"CN",grade:"P"},
+  {no:"90000090",name:"周杰",cnname:"",office:"BJ",cn:"CN",grade:"P"},
+];
+const EXCLUDED_GRADES = new Set(["P","E"]);
+
+/* ---------- 12 周演示数据（10/12 周 → 12/28 周） ---------- */
+const WEEKS = [
+  {label:"10/12周",start:"2026-10-12"},{label:"10/19周",start:"2026-10-19"},
+  {label:"10/26周",start:"2026-10-26"},{label:"11/02周",start:"2026-11-02"},
+  {label:"11/09周",start:"2026-11-09"},{label:"11/16周",start:"2026-11-16"},
+  {label:"11/23周",start:"2026-11-23"},{label:"11/30周",start:"2026-11-30"},
+  {label:"12/07周",start:"2026-12-07"},{label:"12/14周",start:"2026-12-14"},
+  {label:"12/21周",start:"2026-12-21"},{label:"12/28周",start:"2026-12-28"},
+];
+/* 每人每周：c=confirmed h, t=tentative h, lv=leave h, tr=training h（40h/周基准） */
+function mulberry(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;
+  let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;
+  return((t^t>>>14)>>>0)/4294967296;}}
+const WEEKDATA = STAFF.map((s,si)=>{
+  const rnd = mulberry(si*97+7);
+  const busy = .45 + rnd()*.5;
+  return WEEKS.map(()=>{
+    const npt = (rnd()<.18? (rnd()<.5?4:8):0) + (rnd()<.10?4:0);
+    const l1 = 40 - npt;
+    let c = Math.round(Math.min(l1, l1*busy + (rnd()*8-4)));
+    let t = rnd()<.45? Math.round(Math.min(Math.max(l1-c,0), 2+rnd()*10)) : 0;
+    c = Math.max(0, Math.min(c, l1-t)); t = Math.max(0, Math.min(t, l1-c));
+    return {c, t, lv:npt>0?Math.min(npt,8):0, tr:npt>8?npt-8:0};
+  });
+});
+
+/* ---------- state ---------- */
+const MIN_DATE="2026-10-12", MAX_DATE="2027-01-03", SPAN_DAYS=183;
+const state = {dim:"week", sel:null, sort:{key:"l2r",desc:true}, q:"", office:"all", grade:"all",
+  frr:0.22, start:"2026-10-12", end:"2026-12-31", lvl:"L2"};
+
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+const fmtCNY = n => "¥ " + Math.round(n).toLocaleString("zh-CN");
+const fmtWan = n => "¥ " + (n/10000).toFixed(n>=100000?0:1) + " 万";
+const fmtWanShort = n => (n/10000).toFixed(0) + "万";
+const esc = s => String(s).replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
+function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");
+  clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2800);}
+const parseD = s => {const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d);};
+const fmtD = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+
+function staffFilter(s){
+  if(EXCLUDED_GRADES.has(s.grade)) return false;
+  if(state.office!=="all" && s.office!==state.office) return false;
+  if(state.grade!=="all" && s.grade!==state.grade) return false;
+  if(state.q){
+    const q=state.q.toLowerCase();
+    if(!s.name.toLowerCase().includes(q) && !s.cnname.includes(state.q)
+       && !s.no.includes(q)) return false;
+  }
+  return true;
+}
+function weekIdxInRange(){
+  return WEEKS.map((w,i)=>i).filter(i=> WEEKS[i].start>=state.start && WEEKS[i].start<=state.end);
+}
+function periods(){
+  const idx = weekIdxInRange();
+  if(state.dim==="week") return idx.map(i=>({label:WEEKS[i].label, weeks:[i]}));
+  const by=new Map();
+  for(const i of idx){const m=WEEKS[i].start.slice(0,7);
+    if(!by.has(m))by.set(m,[]); by.get(m).push(i);}
+  return [...by.entries()].map(([m,ws])=>({label:m.replace("-","/"),weeks:ws}));
+}
+/* 员工 × 若干周：hours 三层 + 收入三层 + Opp 收入 */
+function calcStaff(si, weeks){
+  const s = STAFF[si];
+  let c=0,t=0,lv=0,tr=0;
+  for(const w of weeks){const d=WEEKDATA[si][w]; c+=d.c; t+=d.t; lv+=d.lv; tr+=d.tr;}
+  const npt=lv+tr, gross=40*weeks.length;
+  const l1h=gross-npt, booked=c+t, idle=Math.max(0,l1h-booked);
+  const r=rateOf(s), uf=state.frr;
+  const oppRev={};
+  let l3r=0, tentR=0;
+  for(const o of (s.opps||[])){
+    const f=OPPS[o.c].frr;
+    const conf=c*o.w*f*r, tent=t*o.w*f*r;
+    oppRev[o.c]={conf,tent};
+    l3r+=conf; tentR+=tent;
+  }
+  return {s, l1h, l2h:booked, l3h:c, idle, npt, lv, tr,
+    l1r:l3r+tentR+idle*uf*r, l2r:l3r+tentR, l3r, tentR, idleR:idle*uf*r, oppRev};
+}
+function calcAll(pIdx){
+  const ps=periods();
+  const weeks = pIdx===null? ps.flatMap(p=>p.weeks) : ps[pIdx].weeks;
+  const rows=[];
+  STAFF.forEach((s,si)=>{ if(staffFilter(s)) rows.push(calcStaff(si,weeks)); });
+  return rows;
+}
+const sum = (rows,k) => rows.reduce((a,r)=>a+r[k],0);
+const lvlKey = () => state.lvl==="L1"? {h:"l1h",r:"l1r"} : state.lvl==="L2"? {h:"l2h",r:"l2r"} : {h:"l3h",r:"l3r"};
+function utilRate(r){ // 口径化利用率：L1 → 净可用/总工时；L2/L3 → 对应 h / L1
+  if(state.lvl==="L1") return r.l1h/(r.l1h+r.npt||1);
+  const h = state.lvl==="L2"? r.l2h : r.l3h;
+  return h/(r.l1h||1);
+}
+
+/* ---------- KPI ---------- */
+function renderKPI(){
+  const rows=calcAll(null);
+  const H=k=>sum(rows,k), R=k=>sum(rows,k);
+  $("kL1").textContent=fmtWan(R("l1r"));
+  $("kL1h").textContent=`L1 hours ${H("l1h").toLocaleString()} · NPT ${H("npt").toLocaleString()} h · ${rows.length} 人`;
+  $("kL2").textContent=fmtWan(R("l2r"));
+  $("kL2h").textContent=`L2 hours ${H("l2h").toLocaleString()}（confirmed ${H("l3h").toLocaleString()} + tentative ${H("l2h")-H("l3h")}）`;
+  $("kL3").textContent=fmtWan(R("l3r"));
+  $("kL3h").textContent=`L3 hours ${H("l3h").toLocaleString()}`;
+  $("kIdle").textContent=fmtWan(R("idleR"));
+  $("kIdleh").textContent=`未订出 hours ${sum(rows,"idle").toLocaleString()} × FRR ${state.frr}`;
+  $("kTent").textContent=fmtWan(R("tentR"));
+  $("kTenth").textContent=`tentative hours ${H("l2h")-H("l3h")} 转正后增量`;
+}
+
+/* ---------- stacked area chart ---------- */
+let areaGeom=null;
+function renderArea(){
+  const wrap=$("revWrap"), ps=periods();
+  if(!ps.length){wrap.innerHTML=`<div class="empty">所选范围内没有数据，请调整起止日期</div>`;areaGeom=null;return;}
+  const per=ps.map((_,pi)=>calcAll(pi));
+  const conf=per.map(r=>sum(r,"l3r")), tent=per.map(r=>sum(r,"tentR")), idl=per.map(r=>sum(r,"idleR"));
+  const s2=ps.map((_,i)=>conf[i]+tent[i]), s3=ps.map((_,i)=>s2[i]+idl[i]);
+  const W=Math.max(wrap.clientWidth-2,420), H=252, padL=48,padR=12,padT=12,padB=30;
+  const n=ps.length, step=(W-padL-padR)/(n-1||1), max=Math.max(...s3)*1.08||1;
+  const x=i=>padL+i*step, yv=v=>padT+(1-v/max)*(H-padT-padB);
+  const zeros=ps.map(()=>0);
+  const poly=a=>ps.map((_,i)=>`${x(i)},${yv(a[i])}`).join(" L ");
+  const polyRev=a=>ps.map((_,i)=>i).reverse().map(i=>`${x(i)},${yv(a[i])}`).join(" L ");
+  const band=(b,t,fill)=>`<path d="M ${poly(b)} L ${polyRev(t)} Z" fill="${fill}"/>`;
+  const line=(a,col,w,dash)=>`<path d="M ${poly(a)}" fill="none" stroke="${col}" stroke-width="${w}"
+    stroke-linejoin="round"${dash?` stroke-dasharray="${dash}"`:""}/>`;
+  /* 右缘 L1/L2/L3 标签（防重叠：最小间距 12px，向上让位） */
+  const ends=[
+    {t:"L1",c:"#0C233C",y:yv(s3[n-1])},
+    {t:"L2",c:"#0E7E90",y:yv(s2[n-1])},
+    {t:"L3",c:"#1634A0",y:yv(conf[n-1])}];
+  for(let k=2;k>0;k--){ if(ends[k-1].y-ends[k].y<12) ends[k-1].y=ends[k].y-12; }
+  const lvlTags=ends.map(e=>
+    `<text x="${W-padR+7}" y="${e.y+3.5}" font-size="10" font-weight="800" fill="${e.c}">${e.t}</text>`).join("");
+  let grid="";
+  for(const f of [0,.25,.5,.75,1]){
+    const gy=yv(max*f);
+    grid+=`<line x1="${padL}" y1="${gy}" x2="${W-padR}" y2="${gy}" stroke="#EDF0F6" stroke-width="1"/>`
+        + `<text x="${padL-6}" y="${gy+3}" text-anchor="end" font-size="9.5" fill="#8B93A3">${fmtWanShort(max*f)}</text>`;
+  }
+  const xlab=ps.map((p,i)=>`<text x="${x(i)}" y="${H-8}" text-anchor="middle" font-size="9.5"
+    fill="${state.sel===i?"#00338D":"#8B93A3"}" font-weight="${state.sel===i?"700":"400"}">${p.label.replace("周","")}</text>`).join("");
+  const selBand = state.sel!==null
+    ? `<rect x="${x(state.sel)-step/2}" y="${padT}" width="${step}" height="${H-padT-padB}" fill="#E9EEF9" opacity=".75" rx="4"/>` : "";
+  const svg = `
+  <svg width="${W}" height="${H}" id="areaSvg">
+    <defs>
+      <linearGradient id="gC" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#1E49E2" stop-opacity=".95"/><stop offset="1" stop-color="#1E49E2" stop-opacity=".72"/></linearGradient>
+      <linearGradient id="gT" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#1CA9C9" stop-opacity=".9"/><stop offset="1" stop-color="#1CA9C9" stop-opacity=".62"/></linearGradient>
+    </defs>
+    ${grid}${selBand}
+    ${band(zeros,conf,"url(#gC)")}
+    ${band(conf,s2,"url(#gT)")}
+    ${band(s2,s3,"#E9EDF5")}
+    ${line(conf,"#1634A0",2)}
+    ${line(s2,"#0E7E90",2)}
+    ${line(s3,"#0C233C",2,"7 4")}
+    ${lvlTags}
+    ${xlab}
+    <line id="hLine" y1="${padT}" y2="${H-padB}" stroke="#00338D" stroke-width="1" stroke-dasharray="3 3" visibility="hidden"/>
+    <circle id="hDot" r="3.5" fill="#00338D" stroke="#fff" stroke-width="1.2" visibility="hidden"/>
+    <rect id="hOv" x="${padL}" y="${padT}" width="${W-padL-padR}" height="${H-padT-padB}" fill="transparent"/>
+  </svg>`;
+  wrap.innerHTML=svg;
+  areaGeom={per,ps,step,padL};
+  const svgEl=$("areaSvg"), ov=$("hOv"), hl=$("hLine"), hd=$("hDot");
+  const idxAt=e=>{
+    const r=svgEl.getBoundingClientRect();
+    const sx=W/r.width; // 缩放安全
+    const i=Math.round(((e.clientX-r.left)*sx-padL)/step);
+    return Math.max(0,Math.min(n-1,i));
+  };
+  ov.addEventListener("mousemove",e=>{
+    const i=idxAt(e), r=svgEl.getBoundingClientRect(), sy=H/r.height, sx=W/r.width;
+    const px=x(i)/(sx), py=yv(s3[i])/(sy);
+    hl.setAttribute("x1",px);hl.setAttribute("x2",px);hl.setAttribute("visibility","visible");
+    hd.setAttribute("cx",px);hd.setAttribute("cy",py);hd.setAttribute("visibility","visible");
+    const rr=per[i];
+    showTip(e,`<div class="t">${ps[i].label}</div>
+      <div class="r"><span>L1 理论</span><b>${fmtWan(s3[i])}</b></div>
+      <div class="r"><span>L2 预期</span><b>${fmtWan(s2[i])}</b></div>
+      <div class="r"><span>· confirmed</span><b>${fmtWan(conf[i])}</b></div>
+      <div class="r"><span>· tentative</span><b>${fmtWan(tent[i])}</b></div>
+      <div class="r"><span>空闲损失</span><b>${fmtWan(idl[i])}</b></div>
+      <div class="r"><span>NPT h</span><b>${sum(rr,"npt").toLocaleString()}</b></div>
+      <div class="r"><span>覆盖人数</span><b>${rr.length}</b></div>`);
+  });
+  ov.addEventListener("mouseleave",()=>{hl.setAttribute("visibility","hidden");
+    hd.setAttribute("visibility","hidden");hideTip();});
+  ov.addEventListener("click",e=>{
+    const i=idxAt(e);
+    state.sel = state.sel===i? null : i;
+    $("selChip").classList.toggle("show",state.sel!==null);
+    $("donutScope").textContent=(state.sel===null?"全部所选期间":ps[state.sel].label);
+    renderAll();
+  });
+}
+
+/* ---------- donut（含 NPT） ---------- */
+function renderDonut(){
+  const rows=calcAll(state.sel);
+  const c=sum(rows,"l3h"), t=sum(rows,"l2h")-c, i=sum(rows,"idle"), np=sum(rows,"npt");
+  const tot=c+t+i+np||1, R=70, C=2*Math.PI*R;
+  const segs=[[c,"#1E49E2"],[t,"#1CA9C9"],[i,"#DCE3EF"],[np,"#ACEAFF"]];
+  let off=0,svg="";
+  for(const[v,col] of segs){
+    const len=v/tot*C;
+    svg+=`<circle r="${R}" cx="79" cy="79" fill="none" stroke="${col}" stroke-width="16"
+      stroke-dasharray="${Math.max(len-2,0)} ${C-len+2}" stroke-dashoffset="${-off}"/>`;
+    off+=len;
+  }
+  $("donut").innerHTML=`<svg width="158" height="158">${svg}</svg>
+    <div class="center"><b>${sum(rows,"l1h").toLocaleString()} h</b><span>L1 净可用</span></div>`;
+  const rowsD=[[c,"#1E49E2","confirmed h"],[t,"#1CA9C9","tentative h"],
+    [i,"#DCE3EF","未订出 h"],[np,"#ACEAFF",`NPT h（leave ${sum(rows,"lv").toLocaleString()} · training ${sum(rows,"tr").toLocaleString()}）`]];
+  $("dlist").innerHTML=rowsD.map(([v,col,nm])=>
+    `<div class="drow"><i class="sw" style="background:${col}"></i>
+     <span class="nm">${nm}</span><b>${v.toLocaleString()}</b>
+     <span class="pct">${(v/tot*100).toFixed(1)}%</span></div>`).join("");
+}
+
+/* ---------- office util / busy top10 / grade mix ---------- */
+const GRADE_COL={D:"#00338D",C:"#1E49E2",B3:"#1CA9C9"};
+const utilColor=u=>u>=.85?"#00338D":u>=.65?"#1E49E2":"#1CA9C9";
+function renderPanels(){
+  const rows=calcAll(state.sel), lk=lvlKey();
+  const lvlName=state.lvl==="L1"?"L1 理论":state.lvl==="L2"?"L2（含 tentative）":"L3（仅 confirmed）";
+  /* office util */
+  const byOff=new Map();
+  rows.forEach(r=>{const o=byOff.get(r.s.office)||{l1:0,h:0,npt:0};
+    o.l1+=r.l1h;o.npt+=r.npt;o.h+=r[lk.h];byOff.set(r.s.office,o);});
+  $("officeHint").textContent = state.lvl==="L1"
+    ? `${lvlName}口径：L1 h ÷ 总工时（扣 NPT 后产能）`
+    : `${lvlName}口径：${state.lvl} h ÷ L1 h`;
+  $("officeUtil").innerHTML=[...byOff.entries()].map(([o,v])=>{
+    const u = state.lvl==="L1"? v.l1/((v.l1+v.npt)||1) : v.h/(v.l1||1);
+    return `<div class="mrow"><span class="nm">${o}</span>
+      <div class="track"><div class="fill" data-w="${u*100}" style="background:${utilColor(u)}"></div></div>
+      <span class="val">${(u*100).toFixed(0)}%</span></div>`;}).join("")||`<div class="empty">无数据</div>`;
+  /* busy top10 */
+  $("busyHint").textContent=`按${lvlName}口径利用率排名 · 点击行在明细表中定位`;
+  const top=[...rows].map(r=>({r,u:utilRate(r)})).sort((a,b)=>b.u-a.u).slice(0,10);
+  $("busyTop").innerHTML=top.map((x,i)=>
+    `<div class="busy-row" data-no="${x.r.s.no}">
+      <span class="rank">${i+1}</span>
+      <div class="who"><b>${esc(x.r.s.name)}${x.r.s.cnname?` · ${esc(x.r.s.cnname)}`:""}</b>
+        <span>${x.r.s.office} · ${x.r.s.grade} · ${x.r.s.cn}</span></div>
+      <span class="ubar"><i style="width:${Math.min(x.u,1)*100}%;background:${utilColor(x.u)}"></i></span>
+      <span class="pct">${(x.u*100).toFixed(0)}%</span></div>`).join("")||`<div class="empty">无数据</div>`;
+  $("busyTop").querySelectorAll(".busy-row").forEach(el=>el.addEventListener("click",()=>{
+    state.q=el.dataset.no; $("fStaff").value=state.q; renderAll();}));
+  /* grade mix */
+  $("gradeHint").textContent=`${lvlName}收入按 Grade 分布`;
+  const byG=new Map(); rows.forEach(r=>{byG.set(r.s.grade,(byG.get(r.s.grade)||0)+r[lk.r]);});
+  const totG=[...byG.values()].reduce((a,b)=>a+b,0)||1;
+  $("gradeMix").innerHTML=[...byG.entries()].sort((a,b)=>b[1]-a[1]).map(([g,v])=>
+    `<div class="mrow"><span class="nm">${g}</span>
+      <div class="track"><div class="fill" data-w="${v/totG*100}" style="background:${GRADE_COL[g]||"#8B93A3"}"></div></div>
+      <span class="val">${(v/totG*100).toFixed(1)}%</span></div>`).join("")||`<div class="empty">无数据</div>`;
+  requestAnimationFrame(()=>document.querySelectorAll(".mrow .fill")
+    .forEach(f=>f.style.width=f.dataset.w+"%"));
+}
+
+/* ---------- opp / frr ---------- */
+function renderOppFrr(){
+  const rows=calcAll(state.sel), lk=lvlKey();
+  const lvlName=state.lvl==="L1"?"L1 理论":state.lvl==="L2"?"L2（含 tentative）":"L3（仅 confirmed）";
+  /* opp */
+  $("oppHint").textContent=`${lvlName}口径 · 按收入排序 TOP 8`+(state.lvl==="L1"?` · 灰色=未订出（不可归因到 Opp）`:"");
+  const agg=new Map();
+  rows.forEach(r=>{for(const[c,v] of Object.entries(r.oppRev)){
+    const o=agg.get(c)||{conf:0,tent:0};o.conf+=v.conf;o.tent+=v.tent;agg.set(c,o);}});
+  const useTent = state.lvl!=="L3";
+  const opps=[...agg.entries()].map(([c,o])=>({c,conf:o.conf,tent:useTent?o.tent:0,
+    v:o.conf+(useTent?o.tent:0)}));
+  if(state.lvl==="L1") opps.push({c:`未订出（不可归因）`,conf:0,tent:0,v:sum(rows,"idleR"),idleRow:true});
+  opps.sort((a,b)=>b.v-a.v);
+  const top=opps.slice(0,8);
+  const mx=Math.max(...top.map(o=>o.v),1);
+  $("oppList").innerHTML = top.length? top.map(o=>
+    `<div class="mrow"><span class="nm" title="${o.idleRow?o.c:`${o.c} · FRR ${OPPS[o.c].frr}`}"
+       style="${o.idleRow?"color:#79808F;":""}">${o.c}</span>
+      <div class="track">
+        <div class="fill" style="width:${o.conf/mx*100}%;background:${o.idleRow?"#B6BECE":"#1E49E2"}"></div>
+        <div class="fill" style="width:${o.tent/mx*100}%;background:#1CA9C9"></div>
+      </div>
+      <span class="val">${fmtCNY(o.v)}</span></div>`).join("")
+    : `<div class="empty">无数据</div>`;
+  /* frr dist */
+  $("frrHint").textContent=`${lvlName}口径 · 各 FRR 档位的收入占比`+(state.lvl==="L1"?`（含未订出 @ ${state.frr}）`:"");
+  const fmap=new Map();
+  rows.forEach(r=>{for(const[c,v] of Object.entries(r.oppRev)){
+    const f=OPPS[c].frr; const o=fmap.get(f)||{v:0};o.v+=v.conf+(useTent?v.tent:0);fmap.set(f,o);}});
+  const fdata=[...fmap.entries()].map(([f,o])=>({label:`FRR ${f}`,v:o.v}));
+  if(state.lvl==="L1") fdata.push({label:`未订出 @ ${state.frr}`,v:sum(rows,"idleR"),gray:true});
+  fdata.sort((a,b)=>b.v-a.v);
+  const ftot=fdata.reduce((a,x)=>a+x.v,0)||1, fmx=Math.max(...fdata.map(x=>x.v),1);
+  $("frrDist").innerHTML = fdata.length? fdata.map(x=>
+    `<div class="mrow"><span class="nm">${x.label}</span>
+      <div class="track"><div class="fill" style="width:${x.v/fmx*100}%;background:${x.gray?"#B6BECE":"#00338D"}"></div></div>
+      <span class="val">${(x.v/ftot*100).toFixed(1)}%</span></div>`).join("")
+    : `<div class="empty">无数据</div>`;
+}
+
+/* ---------- table ---------- */
+const COLS=[
+  {k:"name",t:"员工",a:"left"},{k:"off",t:"Office · CN/HK",a:"left"},{k:"grade",t:"Grade",a:"left"},
+  {k:"npt",t:"NPT h"},{k:"l1h",t:"L1 h"},{k:"l2h",t:"L2 h"},{k:"l3h",t:"L3 h"},
+  {k:"l1r",t:"L1 收入"},{k:"l2r",t:"L2 收入"},{k:"l3r",t:"L3 收入"},
+  {k:"util",t:"利用率"},{k:"tpct",t:"tentative 占比"},
+];
+const AVCOL=["#00338D","#1E49E2","#1CA9C9","#7213EA"];
+function renderTable(){
+  const rows=calcAll(state.sel).map(r=>({...r,
+    name:`<span class="avatar" style="background:${AVCOL[STAFF.indexOf(r.s)%AVCOL.length]}">${esc(r.s.grade)}</span>${esc(r.s.name)}${r.s.cnname?` <span style="color:var(--muted);font-size:.68rem;">${esc(r.s.cnname)}</span>`:""} <span style="color:var(--muted);font-size:.66rem;">${r.s.no}</span>`,
+    off:`${r.s.office} · ${r.s.cn}`, grade:r.s.grade,
+    util:utilRate(r), tpct:(r.l2h-r.l3h)/(r.l2h||1)}));
+  rows.sort((a,b)=>{const k=state.sort.key;
+    const va=a[k],vb=b[k];return (typeof va==="string"?va.localeCompare(vb):va-vb)*(state.sort.desc?-1:1);});
+  $("thead").innerHTML="<tr>"+COLS.map(c=>{
+    const s=state.sort.key===c.k;
+    return `<th data-k="${c.k}" class="${s?"sorted":""}" style="text-align:${c.a==="left"?"left":"right"}">
+      ${c.t}${s?`<span class="arrow">${state.sort.desc?"▼":"▲"}</span>`:""}</th>`;}).join("")+"</tr>";
+  $("thead").querySelectorAll("th").forEach(th=>th.addEventListener("click",()=>{
+    const k=th.dataset.k;
+    state.sort = state.sort.key===k?{key:k,desc:!state.sort.desc}:{key:k,desc:true};
+    renderTable();
+  }));
+  $("tbody").innerHTML = rows.length? rows.map(r=>{
+    const u=r.util,tp=r.tpct;
+    const upill=u>=.85?"good":u>=.65?"mid":"low";
+    const tpill=tp>=.4?"low":tp>=.2?"mid":"good";
+    const uc=utilColor(u);
+    return `<tr>
+      <td>${r.name}</td><td>${r.off}</td><td>${r.grade}</td>
+      <td>${r.npt}</td><td>${r.l1h}</td><td>${r.l2h}</td><td>${r.l3h}</td>
+      <td><b>${fmtCNY(r.l1r)}</b></td><td>${fmtCNY(r.l2r)}</td><td>${fmtCNY(r.l3r)}</td>
+      <td><span class="utilbar"><i style="width:${Math.min(u,1)*100}%;background:${uc}"></i></span><span class="pill ${upill}">${(u*100).toFixed(0)}%</span></td>
+      <td><span class="pill ${tpill}">${(tp*100).toFixed(0)}%</span></td>
+    </tr>`;}).join("") : `<tr><td colspan="12"><div class="empty">没有符合筛选的员工</div></td></tr>`;
+  $("tblCount").textContent=`${rows.length} 名员工（P/E 不参与） · ${state.sel!==null?periods()[state.sel].label:"全部所选期间"}${state.q?` · 搜索「${esc(state.q)}」`:""}`;
+  $("tblHint").textContent = state.lvl==="L1"
+    ? "利用率 = L1 h ÷ 总工时（扣 NPT 后产能，随分析口径） · 点列头排序"
+    : `利用率 = ${state.lvl} h ÷ L1 h（随分析口径） · 点列头排序`;
+}
+
+/* ---------- tooltip ---------- */
+function showTip(e,html){
+  const t=$("tip"); t.innerHTML=html; t.style.opacity=1;
+  const x=Math.min(e.clientX+16,innerWidth-t.offsetWidth-12);
+  const y=Math.min(e.clientY+14,innerHeight-t.offsetHeight-12);
+  t.style.left=x+"px"; t.style.top=y+"px";
+}
+function hideTip(){$("tip").style.opacity=0;}
+
+/* ---------- exports ---------- */
+function download(name,mime,content){
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([content],{type:mime})); a.download=name; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+function exportRows(){
+  return calcAll(state.sel).map(r=>({
+    "员工":r.s.name,"中文名":r.s.cnname,"工号":r.s.no,"Office":r.s.office,"CN_HK":r.s.cn,"Grade":r.s.grade,
+    "NPT hours":r.npt,"L1 hours":r.l1h,"L2 hours":r.l2h,"L3 hours":r.l3h,
+    "L1 收入(CNY)":Math.round(r.l1r),"L2 收入(CNY)":Math.round(r.l2r),"L3 收入(CNY)":Math.round(r.l3r),
+    "利用率%":+(r.l2h/(r.l1h||1)*100).toFixed(1),
+    "未订出 FRR":state.frr,
+  }));
+}
+$("btnCsv").addEventListener("click",()=>{
+  const rows=exportRows(); if(!rows.length) return;
+  const head=Object.keys(rows[0]);
+  const csv="\uFEFF"+[head.join(","),...rows.map(r=>head.map(k=>`"${String(r[k]).replace(/"/g,'""')}"`).join(","))].join("\r\n");
+  download(`收入预测_${state.dim}_${new Date().toISOString().slice(0,10)}.csv`,"text/csv;charset=utf-8",csv);
+});
+$("btnXls").addEventListener("click",()=>{
+  const rows=exportRows(); if(!rows.length) return;
+  const head=Object.keys(rows[0]);
+  const html=`<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"></head><body>
+    <table border="1"><tr>${head.map(h=>`<th>${h}</th>`).join("")}</tr>
+    ${rows.map(r=>`<tr>${head.map(k=>`<td>${r[k]}</td>`).join("")}</tr>`).join("")}</table></body></html>`;
+  download(`收入预测_${state.dim}_${new Date().toISOString().slice(0,10)}.xls`,"application/vnd.ms-excel",html);
+});
+
+/* ---------- filter chips ---------- */
+function renderChips(){
+  const chips=[];
+  if(state.office!=="all")chips.push(["office",`Office=${state.office}`]);
+  if(state.grade!=="all")chips.push(["grade",`Grade=${state.grade}`]);
+  if(state.q)chips.push(["q",`员工「${state.q}」`]);
+  if(state.sel!==null)chips.push(["sel",`已下钻：${periods()[state.sel].label}`]);
+  const box=$("activeChips");
+  box.className="active-chips"+(chips.length?" show":"");
+  box.innerHTML=chips.map(([k,t])=>`<span class="achip" data-k="${k}">${t} ✕</span>`).join("");
+  box.querySelectorAll(".achip").forEach(el=>el.addEventListener("click",()=>{
+    const k=el.dataset.k;
+    if(k==="office"){state.office="all";$("fOffice").value="all";}
+    if(k==="grade"){state.grade="all";$("fGrade").value="all";}
+    if(k==="q"){state.q="";$("fStaff").value="";}
+    if(k==="sel"){state.sel=null;$("selChip").classList.remove("show");$("donutScope").textContent="全部所选期间";}
+    renderAll();
+  }));
+}
+
+/* ---------- date span guard ---------- */
+function applyDates(fromEnd){
+  let s=parseD(state.start), e=parseD(state.end);
+  const min=parseD(MIN_DATE), mx=parseD(MAX_DATE);
+  if(s<min){s=min; toast(`起始已调整为日历最早日期 ${MIN_DATE}`);}
+  if(e>mx){e=mx;}
+  if(e<s) e=s;
+  const span=(e-s)/86400000;
+  if(span>SPAN_DAYS){
+    if(fromEnd){ s=new Date(e.getTime()-SPAN_DAYS*86400000); if(s<min){s=min;}
+      toast(`跨度超过半年，起始已调整为 ${fmtD(s)}`);}
+    else{ e=new Date(s.getTime()+SPAN_DAYS*86400000); if(e>mx){e=mx;}
+      toast(`跨度超过半年，截止已自动截断为 ${fmtD(e)}`);}
+  }
+  state.start=fmtD(s); state.end=fmtD(e);
+  $("fStart").value=state.start; $("fEnd").value=state.end;
+}
+
+/* ---------- render / bind ---------- */
+function renderAll(){
+  renderKPI(); renderArea(); renderDonut(); renderPanels(); renderOppFrr();
+  renderTable(); renderChips(); $("frrChip").textContent=state.frr;
+}
+function bindFilters(){
+  $("segDim").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+    $("segDim").querySelectorAll("button").forEach(x=>x.classList.remove("active"));
+    b.classList.add("active"); state.dim=b.dataset.dim; state.sel=null;
+    $("selChip").classList.remove("show"); $("donutScope").textContent="全部所选期间"; renderAll();});
+  $("segLvl").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+    $("segLvl").querySelectorAll("button").forEach(x=>x.classList.remove("active"));
+    b.classList.add("active"); state.lvl=b.dataset.lvl; renderAll();});
+  $("btnApply").addEventListener("click",renderAll);
+  $("fStart").addEventListener("change",e=>{state.start=e.target.value||MIN_DATE;state.sel=null;
+    applyDates(false);$("selChip").classList.remove("show");renderAll();});
+  $("fEnd").addEventListener("change",e=>{state.end=e.target.value||MAX_DATE;state.sel=null;
+    applyDates(true);$("selChip").classList.remove("show");renderAll();});
+  $("fOffice").addEventListener("change",e=>state.office=e.target.value);
+  $("fGrade").addEventListener("change",e=>state.grade=e.target.value);
+  $("fStaff").addEventListener("input",e=>state.q=e.target.value.trim());
+  $("fFrr").addEventListener("change",e=>{state.frr=Math.max(0,parseFloat(e.target.value)||0.22);renderAll();});
+  $("btnReset").addEventListener("click",()=>{
+    Object.assign(state,{dim:"week",sel:null,lvl:"L2",sort:{key:"l2r",desc:true},
+      q:"",office:"all",grade:"all",frr:0.22,start:"2026-10-12",end:"2026-12-31"});
+    $("fStart").value=state.start;$("fEnd").value=state.end;$("fOffice").value="all";
+    $("fGrade").value="all";$("fStaff").value="";$("fFrr").value=0.22;
+    $("segDim").querySelectorAll("button").forEach(x=>x.classList.toggle("active",x.dataset.dim==="week"));
+    $("segLvl").querySelectorAll("button").forEach(x=>x.classList.toggle("active",x.dataset.lvl==="L2"));
+    $("selChip").classList.remove("show"); $("donutScope").textContent="全部所选期间"; renderAll();
+  });
+  $("selChip").addEventListener("click",()=>{state.sel=null;$("selChip").classList.remove("show");
+    $("donutScope").textContent="全部所选期间";renderAll();});
+  let rz; addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(renderArea,150);});
+}
+bindFilters();
+$("updated").textContent=`演示数据 · 12 周（2026/10/12 – 2026/12/31）· 生成于 ${new Date().toLocaleDateString("zh-CN")}`;
+renderAll();
+</script>
+</body>
+</html>

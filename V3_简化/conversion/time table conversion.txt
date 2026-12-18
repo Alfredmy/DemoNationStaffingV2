@@ -1,0 +1,13 @@
+# 已迁移为可执行脚本（v3 多占用规则）
+# 请运行:
+#   python staff_calendar_converter.py
+#
+# 或:
+#   python staff_calendar_converter.py "Copy of Staffing 20261020_to Fred for testing v2 enc.xlsx" "Staff Calendar.csv"
+#
+# 主要改动见 staff_calendar_converter.py 文件头说明:
+#   - confirmed/tentative 按 "/" 最多拆两行, allocation_pct=50
+#   - leave/training 含 "0.5" → NPT50% + 上一段非空项目50%
+#   - 新增空列 Opp_code
+#   - occupancy 直接写 confirmed/tentative（不再写 engagement）
+#   - work_date 格式 YYYY/MM/DD

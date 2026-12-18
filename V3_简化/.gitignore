@@ -1,0 +1,35 @@
+__pycache__/
+**/__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.streamlit/secrets.toml
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+staffing_utils/uploads/*
+!staffing_utils/uploads/.gitkeep
+~$*
+*.tmp
+
+staffing_utils/exports/
+!staffing_utils/exports/.gitkeep
+.cursor/
+
+# SQLite runtime DB (never commit)
+**/staffing.db
+**/*.db-wal
+**/*.db-shm
+staffing_utils/0 Database/staffing.db
+staffing_utils/0 Database/*.db-wal
+staffing_utils/0 Database/*.db-shm
+staffing_utils/0 Database/migrate_report_*.txt
+
+# D3 point backups / timestamped snapshots / restore sidecars
+staffing_utils/0 Database_point_backup/
+staffing_utils/00 data_backup/
+staffing_utils/backups/
+staffing_utils/_restore_preserve_*/
+

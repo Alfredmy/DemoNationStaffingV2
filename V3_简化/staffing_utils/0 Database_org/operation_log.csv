@@ -1,0 +1,4 @@
+log_id,created_at,operator,role,source,action_type,opp_code,staff_no,target_table,target_key,summary,before_snapshot,after_snapshot,flags,level
+7297597b-e290-4ee8-9913-45a8fdcc1478,2026-10-13 14:10:33,partner01,partner,ui,create,JIKA001,,project_list,JIKA001,新建项目 JIKA001 · JIKAJIKA · tentative,,,,P1
+60973add-bf14-4ed7-8a29-7bde8ed51bfe,2026-10-13 14:10:33,partner01,partner,ui,create,JIKA001,,staff_calendar,JIKA001,新建项目占用日历 JIKA001 · 6 行,,,,P1
+eefc519c-49f9-47e5-9463-c2e9133664b9,2026-10-13 14:10:33,partner01,partner,ui,create,JIKA001,,project_experience,JIKA001,新建项目经历 JIKA001 · 1 人,,,,P1
