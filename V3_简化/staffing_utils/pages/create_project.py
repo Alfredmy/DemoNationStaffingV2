@@ -13,7 +13,7 @@ from src.create_apply import step_apply
 from src.create_steps import do_create, render_member_assign, step2, step4
 from src.data_loader import load_all
 from src.em_rules import EM_GRADES, list_em_candidates
-from src.lifecycle import resolve_opp_for_create
+from src.lifecycle import OPP_FORMAT_HINT, opp_format_error, resolve_opp_for_create
 
 # Admin：3 步（定人并入 Step1「团队指定」）；Partner 仍用 STEPS_PARTNER
 STEPS = [
@@ -671,10 +671,13 @@ def _validate_step1(*, partner: bool = False) -> list[str]:
     if not opp:
         missing.append("Opp. code")
     else:
-        mode, _mode_msg = resolve_opp_for_create(opp, partner=partner)
+        fmt_err = opp_format_error(opp)
+        if fmt_err:
+            missing.append(fmt_err)
+        mode, mode_msg = resolve_opp_for_create(opp, partner=partner)
         if mode == "block":
             ui_common.flag_opp_duplicate_dialog(opp, partner=partner)
-            missing.append("Opp. code")
+            missing.append(mode_msg or "Opp. code")
     if not str(f.get("ep_staff_no") or "").strip():
         missing.append("EP（Engagement Partner）")
     if f.get("budget") is None or (isinstance(f.get("budget"), (int, float)) and float(f["budget"]) <= 0):
@@ -1213,11 +1216,14 @@ def _step1():
     f["opp_code"] = c2.text_input(
         "Opp. code *",
         key="tsns_cp_opp",
-        help="不可与 Project List 已有 Opp 重复（含已结束/撤销）；请改用新 Opp 或到「修改项目」调整。",
+        help=OPP_FORMAT_HINT,
     )
     # 字段下即时提示（不拦截）；「下一步」仍走 _validate_step1 弹窗拦截
     _opp_now = str(f.get("opp_code") or "").strip()
     if _opp_now:
+        _fmt = opp_format_error(_opp_now)
+        if _fmt:
+            c2.caption(f":red[{_fmt}]")
         _mode, _hint = resolve_opp_for_create(_opp_now, partner=partner)
         if _mode == "block" and _hint:
             c2.caption(f":red[{_hint}]")

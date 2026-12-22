@@ -928,7 +928,10 @@ def render_convert_success_flash() -> None:
         st.success(flash.get("headline") or "已转化为 confirmed")
         result_msg = str(flash.get("result_msg") or "").strip()
         if result_msg:
-            st.caption(result_msg)
+            if "补位失败" in result_msg:
+                st.warning(result_msg)
+            else:
+                st.caption(result_msg)
         meta = []
         if flash.get("name"):
             meta.append(str(flash["name"]))

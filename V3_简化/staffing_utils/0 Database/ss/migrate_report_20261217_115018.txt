@@ -1,0 +1,16 @@
+ETL start 2026-12-17T11:50:13
+source dir: D:\KPMQ\PJ National Staffing\Project\V3_简化\staffing_utils\0 Database
+target db:  D:\KPMQ\PJ National Staffing\Project\V3_简化\staffing_utils\0 Database\staffing.db
+staff_list: excel=177 inserted=177
+project_list: excel=98 inserted=98
+staff_calendar: excel=77095 inserted=77095 bad_dates=0
+project_experience: excel=1356 inserted=1356
+charge_rate: excel=18 inserted=18
+sector_list: excel=21 inserted=21
+app_user: csv=3 inserted=3
+operation_log: csv=171 inserted=171
+holiday_calendar: template=51 inserted=51
+orphan_calendar_staffnos: 0
+calendar_days_with_gt5_rows: 0
+PRAGMA integrity_check: ok
+schema_version: 1

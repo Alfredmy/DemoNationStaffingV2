@@ -52,6 +52,10 @@ def clear_data_cache() -> None:
     _load_all_cached.cache_clear()
     _load_staff_calendar_cached.cache_clear()
     _load_project_list_cached.cache_clear()
+    _load_staff_list_sqlite_cached.cache_clear()
+    _load_project_list_sqlite_cached.cache_clear()
+    _load_staff_calendar_sqlite_cached.cache_clear()
+    _load_all_sqlite_cached.cache_clear()
     try:
         from .recommend import clear_recommend_cache
 
@@ -90,10 +94,16 @@ def derive_cn_hk(location) -> str:
     return "HK" if "HK" in str(location or "").upper() else "CN"
 
 
+@lru_cache(maxsize=1)
+def _load_staff_list_sqlite_cached() -> pd.DataFrame:
+    from .sqlite_store import load_staff_list_df
+
+    return load_staff_list_df()
+
+
 def load_staff_list() -> pd.DataFrame:
     if config.DB_BACKEND == "sqlite":
-        from .sqlite_store import load_staff_list_df
-        return load_staff_list_df()
+        return _load_staff_list_sqlite_cached().copy()
     _, sheets = _load_staff_workbook()
     df = sheets["Staff list"].copy()
     df.columns = [c.strip() for c in df.columns]
@@ -248,23 +258,30 @@ def _normalize_project_list_df(df: pd.DataFrame) -> pd.DataFrame:
 
 @lru_cache(maxsize=1)
 def _load_project_list_cached() -> pd.DataFrame:
-    """仅 Excel 后端缓存；sqlite 走 load_project_list 直读。"""
+    """Excel 后端进程内缓存。"""
     path = config.INPUT_DIR / "Project List.xlsx"
     return _normalize_project_list_df(_strip_columns(pd.read_excel(path)))
 
 
-def load_project_list() -> pd.DataFrame:
-    """Project List。sqlite 每次直读库；excel 进程内缓存（写后 clear）。"""
-    if config.DB_BACKEND == "sqlite":
-        from .sqlite_store import load_project_list_df
+@lru_cache(maxsize=1)
+def _load_project_list_sqlite_cached() -> pd.DataFrame:
+    from .sqlite_store import load_project_list_df
 
-        return load_project_list_df()
+    return load_project_list_df()
+
+
+def load_project_list() -> pd.DataFrame:
+    """Project List。进程内缓存；写库后 clear_data_cache 失效。"""
+    if config.DB_BACKEND == "sqlite":
+        return _load_project_list_sqlite_cached().copy()
     return _load_project_list_cached().copy()
 
 
 def load_project_list_fresh() -> pd.DataFrame:
-    """强制最新：sqlite 同 load_project_list；excel 清缓存后重读。"""
+    """强制最新：清缓存后重读。"""
     if config.DB_BACKEND == "sqlite":
+        _load_project_list_sqlite_cached.cache_clear()
+        _load_all_sqlite_cached.cache_clear()
         return load_project_list()
     _load_project_list_cached.cache_clear()
     _load_all_cached.cache_clear()
@@ -273,7 +290,7 @@ def load_project_list_fresh() -> pd.DataFrame:
 
 @lru_cache(maxsize=1)
 def _load_staff_calendar_cached() -> pd.DataFrame:
-    """仅 Excel 后端缓存；sqlite 走 load_staff_calendar 直读。"""
+    """Excel 后端进程内缓存。"""
     path = config.INPUT_DIR / "Staff Calendar.csv"
     df = _strip_columns(pd.read_csv(path))
     df["StaffNo"] = df["StaffNo"].map(normalize_staff_no)
@@ -293,18 +310,26 @@ def _load_staff_calendar_cached() -> pd.DataFrame:
     return df
 
 
-def load_staff_calendar() -> pd.DataFrame:
-    """Staff Calendar。sqlite 每次直读库；excel 进程内缓存（写后 clear）。"""
-    if config.DB_BACKEND == "sqlite":
-        from .sqlite_store import load_staff_calendar_df
+@lru_cache(maxsize=1)
+def _load_staff_calendar_sqlite_cached() -> pd.DataFrame:
+    """sqlite 全表日历缓存（约数万行）；写库后 clear，避免每次点击重读。"""
+    from .sqlite_store import load_staff_calendar_df
 
-        return load_staff_calendar_df()
+    return load_staff_calendar_df()
+
+
+def load_staff_calendar() -> pd.DataFrame:
+    """Staff Calendar。进程内缓存；写库后 clear_data_cache 失效。"""
+    if config.DB_BACKEND == "sqlite":
+        return _load_staff_calendar_sqlite_cached().copy()
     return _load_staff_calendar_cached().copy()
 
 
 def load_staff_calendar_fresh() -> pd.DataFrame:
-    """强制最新：sqlite 同 load_staff_calendar；excel 清缓存后重读。"""
+    """强制最新：清缓存后重读。"""
     if config.DB_BACKEND == "sqlite":
+        _load_staff_calendar_sqlite_cached.cache_clear()
+        _load_all_sqlite_cached.cache_clear()
         return load_staff_calendar()
     _load_staff_calendar_cached.cache_clear()
     _load_all_cached.cache_clear()
@@ -403,14 +428,24 @@ def _load_all_bundle() -> dict:
 
 @lru_cache(maxsize=1)
 def _load_all_cached():
-    """仅 Excel 后端；sqlite 下 load_all 不缓存。"""
+    """Excel 后端进程内缓存。"""
+    return _load_all_bundle()
+
+
+@lru_cache(maxsize=1)
+def _load_all_sqlite_cached():
+    """sqlite 业务大包缓存；写库后 clear_data_cache 失效。"""
     return _load_all_bundle()
 
 
 def load_all():
-    """业务大包。sqlite 直读；excel 进程内缓存。"""
+    """业务大包。进程内缓存；写库后 clear，无需手动刷新。"""
     if config.DB_BACKEND == "sqlite":
-        return _load_all_bundle()
+        bundle = _load_all_sqlite_cached()
+        return {
+            k: (v.copy() if isinstance(v, pd.DataFrame) else v)
+            for k, v in bundle.items()
+        }
     return _load_all_cached()
 
 

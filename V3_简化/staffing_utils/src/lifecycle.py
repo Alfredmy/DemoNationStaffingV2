@@ -1,6 +1,7 @@
 """阶段 D · 项目终局：撤销 / 提前结束；Opp 复用检查。"""
 from __future__ import annotations
 
+import re
 from datetime import date, timedelta
 from typing import Optional
 
@@ -24,6 +25,27 @@ def _to_date(v) -> date | None:
         return pd.Timestamp(v).date()
     except Exception:
         return None
+
+
+OPP_FORMAT_MSG = "Opp. code 必须为 1 开头的 8 位数"
+OPP_FORMAT_HINT = (
+    "必须为 1 开头的 8 位数；不可与 Project List 已有 Opp 重复（含已结束/撤销）；"
+    "请改用新 Opp 或到「修改项目」调整。"
+)
+_NEW_OPP_RE = re.compile(r"^1[0-9]{7}$")
+
+
+def opp_format_ok(code: str) -> bool:
+    """新建 Opp：必须是以 1 开头的 8 位数字。历史项目不走此检查。"""
+    return bool(_NEW_OPP_RE.fullmatch(str(code or "").strip()))
+
+
+def opp_format_error(code: str) -> str:
+    """格式不符时返回提示；空值交给必填检查。"""
+    s = str(code or "").strip()
+    if not s or opp_format_ok(s):
+        return ""
+    return OPP_FORMAT_MSG
 
 
 # 新建拦截文案（弹窗与校验共用；终局行后续可改为可修改，本次一律禁止复用）
@@ -68,6 +90,9 @@ def allocate_opp_for_create(
     if norm is None or pd.isna(norm):
         return "", ""
     key = str(norm).strip()
+    fmt_err = opp_format_error(str(opp_code or "").strip() or key)
+    if fmt_err:
+        return "", fmt_err
     mode, msg = resolve_opp_for_create(key, partner=partner)
     if mode == "block":
         return "", msg

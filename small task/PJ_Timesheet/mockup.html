@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Timesheet 工时核对</title>
+<style id="css">
+  :root {
+    --blue: #1E49E2; --bl: #EFF4FF; --bbg: #F5F8FF;
+    --bg: #FAFBFC; --card: #FFFFFF;
+    --text: #111827; --muted: #6B7280; --light: #9CA3AF;
+    --border: #E5E7EB; --bl2: #F3F4F6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+         background: var(--bg); color: var(--text); line-height: 1.6; -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 48px 24px 64px; }
+
+  /* Header */
+  .header { padding-bottom: 20px; border-bottom: 2px solid var(--blue); margin-bottom: 36px; }
+  .header h1 { font-size: 22px; font-weight: 700; color: var(--text); letter-spacing: -.3px; }
+  .header .sub { font-size: 14px; color: var(--muted); margin-top: 2px; }
+
+  /* Section label */
+  .sl { font-size: 12px; font-weight: 600; color: var(--light); margin-bottom: 14px; }
+
+  /* Upload */
+  .upload-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 28px; }
+  .uc { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 20px; }
+  .uc .ul { font-size: 14px; font-weight: 600; margin-bottom: 12px; }
+  .dz { border: 1.5px dashed var(--border); border-radius: 8px; padding: 24px 16px; text-align: center;
+        color: var(--light); font-size: 13px; cursor: pointer; transition: all .15s; }
+  .dz:hover { border-color: var(--blue); background: var(--bl); color: var(--blue); }
+  .fok { margin-top: 10px; font-size: 13px; color: var(--blue); display: flex; align-items: center; gap: 6px; }
+
+  /* Run */
+  .run { text-align: center; margin-bottom: 36px; }
+  .btn { background: var(--blue); color: #fff; border: none; border-radius: 8px;
+         padding: 11px 36px; font-size: 14px; font-weight: 600; cursor: pointer; transition: background .15s; }
+  .btn:hover { background: #1639B8; }
+
+  /* Summary */
+  .sum { font-size: 14px; color: var(--muted); margin-bottom: 28px; }
+  .sum b { color: var(--text); font-weight: 700; }
+
+  /* Stats */
+  .stats { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-bottom: 36px; }
+  .stat { background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+          padding: 16px 18px; border-left: 3px solid var(--blue); }
+  .stat .n { font-size: 28px; font-weight: 700; letter-spacing: -.5px; line-height: 1.2; }
+  .stat .l { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+  /* Table */
+  .tc { background: var(--card); border: 1px solid var(--border); border-radius: 10px; overflow: auto; max-height: 560px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead th { text-align: left; padding: 10px 14px; font-weight: 600; color: var(--muted);
+             border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--card); white-space: nowrap; }
+  tbody td { padding: 9px 14px; border-bottom: 1px solid var(--bl2); white-space: nowrap; }
+  tbody tr:hover { background: var(--bbg); }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  td.mm { background: var(--bl); color: var(--blue); font-weight: 600; }
+
+  /* Downloads */
+  .dl { display: flex; gap: 24px; margin-top: 16px; }
+  .dlb { font-size: 14px; font-weight: 600; color: var(--blue); background: none;
+         border: none; cursor: pointer; padding: 0; transition: opacity .15s; }
+  .dlb:hover { opacity: .7; text-decoration: underline; }
+  .dlb .ds { font-size: 12px; font-weight: 400; color: var(--light); display: block; }
+
+  /* Footer */
+  .ft { margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--border);
+        text-align: center; color: var(--light); font-size: 12px; line-height: 1.8; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script id="js">
+const PAIRS = [["计划时间","实际工时"],["计划休假","实际休假"],["计划培训","实际培训"],["计划GA","实际GA"]];
+const TOL = 0.01;
+const wCols = ["StaffNo","Name","计划时间","实际工时","计划休假","实际休假","计划培训","实际培训","计划GA","实际GA"];
+const numCols = new Set(["计划时间","实际工时","计划休假","实际休假","计划培训","实际培训","计划GA","实际GA"]);
+
+const weekly = [
+  ["S001","张明",40,40,0,0,0,0,0,0],["S002","李娜",32,32,8,8,0,0,0,0],
+  ["S003","王强",40,36,0,0,0,0,0,4],["S004","赵敏",24,24,0,0,8,8,8,8],
+  ["S005","陈杰",40,40,0,0,0,0,0,0],["S006","刘洋",32,30,8,8,0,0,0,2],
+  ["S007","周婷",40,40,0,0,0,0,0,0],["S008","吴磊",36,36,0,0,4,4,0,0],
+  ["S009","孙雪",40,35,0,0,0,0,0,5],["S010","郑凯",32,32,8,8,0,0,0,0],
+  ["S011","马超",40,40,0,0,0,0,0,0],["S012","黄玲",24,20,8,8,0,0,8,12]
+];
+
+function mm(row, cols, pair) {
+  return Math.abs(row[cols.indexOf(pair[0])] - row[cols.indexOf(pair[1])]) > TOL;
+}
+function tbl(cols, rows) {
+  let h = "<table><thead><tr>";
+  cols.forEach(c => h += "<th>" + c + "</th>");
+  h += "</tr></thead><tbody>";
+  rows.forEach(r => { h += "<tr>";
+    cols.forEach((c, i) => {
+      let cls = numCols.has(c) ? "num" : "";
+      PAIRS.forEach(p => { if ((c === p[0] || c === p[1]) && mm(r, cols, p)) cls += " mm"; });
+      h += '<td class="' + cls + '">' + r[i] + "</td>";
+    });
+    h += "</tr>";
+  });
+  return h + "</tbody></table>";
+}
+
+document.getElementById("app").innerHTML = `
+  <div class="wrap">
+    <div class="header">
+      <h1>Timesheet 工时核对</h1>
+      <div class="sub">Staffing 计划 vs Timesheet 实计 · 自动比对</div>
+    </div>
+
+    <div class="sl">上传文件</div>
+    <div class="upload-row">
+      <div class="uc">
+        <div class="ul">计划表 (Staffing)</div>
+        <div class="dz">拖拽或点击上传 .xlsx</div>
+        <div class="fok">✓ Staffing for 0810-0814 匿名.xlsx · 18 KB</div>
+      </div>
+      <div class="uc">
+        <div class="ul">实计表 (Timesheet)</div>
+        <div class="dz">拖拽或点击上传 .xlsx</div>
+        <div class="fok">✓ 工时 匿名.xlsx · 24 KB</div>
+      </div>
+    </div>
+    <div class="run"><button class="btn">开始核对</button></div>
+
+    <div class="sum">核对完成 · 工作日 <b>08/10 ~ 08/14</b> · 员工 <b>12</b> 人 · 不一致 <b>4</b> 人 / <b>7</b> 人天</div>
+    <div class="stats">
+      <div class="stat"><div class="n">12</div><div class="l">员工数</div></div>
+      <div class="stat"><div class="n">5</div><div class="l">工作日天数</div></div>
+      <div class="stat"><div class="n">4</div><div class="l">不一致人数</div></div>
+      <div class="stat"><div class="n">7</div><div class="l">不一致人天</div></div>
+    </div>
+
+    <div class="sl">按周对比</div>
+    <div class="tc" id="wt"></div>
+
+    <div class="sl" style="margin-top:32px">下载</div>
+    <div class="dl">
+      <button class="dlb">下载核对结果 (Excel)<span class="ds">按周对比</span></button>
+      <button class="dlb">下载中间表 (CSV)<span class="ds">计划表逐日 occupancy</span></button>
+    </div>
+    <div class="ft">生成时间 2026-08-19 10:00 · 规则：深绿/浅绿=工时，黄/红=休假，蓝=培训，其余=GA<br>
+      计划时间含 UT% 拆分 · 实际GA = Internal Project + Administrative + Engagement Development + Other</div>
+  </div>
+`;
+
+document.getElementById("wt").innerHTML = tbl(wCols, weekly);
+</script>
+</body>
+</html>

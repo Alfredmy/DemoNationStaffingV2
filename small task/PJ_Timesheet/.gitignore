@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.DS_Store
+Thumbs.db
+~$*
+
+# Generated Excel outputs (keep .gitkeep)
+output/*.xlsx
+comments/output/*.xlsx
+
+# Local analysis scratch scripts
+output/_*.py
+comments/output/_*.py

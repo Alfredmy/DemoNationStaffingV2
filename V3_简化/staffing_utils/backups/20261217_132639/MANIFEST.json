@@ -1,0 +1,30 @@
+{
+  "created_at": "2026-12-17 13:26:39",
+  "schema_version": 1,
+  "db_backend": "sqlite",
+  "include_uploads": true,
+  "include_human": true,
+  "note": "smoke-d3",
+  "files": [
+    "staffing.db",
+    "enums.json",
+    "uploads/.gitkeep",
+    "uploads/20261019_A103_PJ_A103/新建 文本文档.txt",
+    "uploads/20261019_A3291_PJ_A3291/requirements.txt",
+    "uploads/20261019_A3291_PJ_A3291/实际工时 dummy dev.xlsx",
+    "uploads/20261019_A3291_PJ_A3291/新建 文本文档.txt",
+    "uploads/20261020_D0001_PJ_D0001/新建 文本文档.txt",
+    "uploads/20261020_D0002_PJ_D0002/实际工时 dummy dev.xlsx",
+    "uploads/20261020_D0003_PJ_D0003/新建 文本文档.txt",
+    "uploads/20261020_D0101_PJ_D0101/新建 文本文档.txt",
+    "uploads/20261020_T0001_PJ_T0001/工时 匿名.xlsx",
+    "uploads/20261020_T0001_PJ_T0001/新建 文本文档.txt",
+    "uploads/20261020_T0002_PJ_T0002/新建 文本文档.txt",
+    "uploads/20261020_T0909_PJ_T0909/requirements.txt",
+    "uploads/20261022_A0001_PJ_A0001/新建 文本文档.txt",
+    "uploads/20261022_D0001_1_PJ_D0001/新建 文本文档.txt",
+    "human/Staff List.xlsx",
+    "human/Project List.xlsx",
+    "human/Staff Calendar.csv"
+  ]
+}

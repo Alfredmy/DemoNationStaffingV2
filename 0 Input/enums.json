@@ -34,7 +34,8 @@
   ],
   "Project_direction": [
     "Domestic",
-    "Outbound"
+    "Outbound",
+    "Other"
   ],
   "Client_type": [
     "MNC",
@@ -43,17 +44,27 @@
     "Other"
   ],
   "Sector": [
-    "IM - Auto",
-    "TMT",
-    "Life Sciences",
-    "Real Estate & Building",
-    "Mining",
     "Consumer & Retail",
-    "Business service",
+    "IM - Auto",
+    "IM",
+    "Transport / Logistics",
+    "Healthcare",
+    "Real Estate & Building",
+    "TMT",
+    "Infrastructure & Utility",
     "ENR",
-    "Infrastructure",
+    "Mining",
+    "Food and beverage",
+    "Life Sciences",
+    "IM - Chemicals",
+    "Business service",
+    "AI",
+    "IDC",
     "Agriculture",
-    "AI"
+    "Consumer market",
+    "RE",
+    "Life Science",
+    "Mineral"
   ],
   "Project_Role": [
     "EP",

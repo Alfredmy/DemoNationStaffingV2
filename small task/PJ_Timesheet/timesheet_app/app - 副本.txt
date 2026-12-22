@@ -1,0 +1,21 @@
+cd "D:\KPMQ\PJ National Staffing\Project\app_v3"
+
+Get-CimInstance Win32_Process -Filter "Name='python.exe'" |
+  Where-Object { $_.CommandLine -match 'streamlit' } |
+  ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+
+python -m streamlit run main.py
+
+partner01
+Partner123456
+
+admin01
+Admin123456
+
+
+
+cd "D:\KPMQ\PJ National Staffing\Project\V3_简化"
+python -m streamlit run main.py
+
+
+

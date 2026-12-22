@@ -1,0 +1,18 @@
+[theme]
+primaryColor = "#364add"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f0f1f5"
+textColor = "#11233b"
+font = "sans serif"
+
+[server]
+fileWatcherType = "poll"
+runOnSave = true
+
+[client]
+showErrorDetails = true
+toolbarMode = "minimal"
+showSidebarNavigation = false
+
+[browser]
+gatherUsageStats = false

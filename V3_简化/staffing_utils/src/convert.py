@@ -322,7 +322,7 @@ def convert_project_to_confirmed(
         return (
             True,
             f"已转化为 confirmed，但补位失败：{e}。"
-            "请打开本项目后点击「重试补位」（主单不会回滚）。",
+            "请联系 Admin 处理（主单不会回滚）。",
         )
     msg = f"已转化为 confirmed。{extra or '无其它意向受影响。'}"
     if em_changed:

@@ -1,5 +1,6 @@
 # Python / Streamlit
 __pycache__/
+**/__pycache__/
 *.py[cod]
 *$py.class
 .venv/
@@ -10,6 +11,7 @@ venv/
 # IDE / OS
 .idea/
 .vscode/
+.cursor/
 *.iml
 .DS_Store
 Thumbs.db
@@ -18,3 +20,9 @@ Thumbs.db
 04 Coding_backup_*/
 04 Coding/
 ss/
+app_v3_backup_*/
+uploads/
+**/uploads/*
+!**/uploads/.gitkeep
+**/exports/
+!**/exports/.gitkeep

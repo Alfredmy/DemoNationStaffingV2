@@ -328,7 +328,9 @@ def do_create_apply() -> tuple[bool, str]:
     opp_num, err = allocate_opp_for_create(raw_opp, partner=True)
     if not opp_num:
         if err:
-            ui_common.flag_opp_duplicate_dialog(raw_opp, partner=True)
+            from src.lifecycle import OPP_FORMAT_MSG
+            if err != OPP_FORMAT_MSG:
+                ui_common.flag_opp_duplicate_dialog(raw_opp, partner=True)
             return False, err
         return False, "Opp. code 无效。"
 

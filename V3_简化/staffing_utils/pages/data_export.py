@@ -1,11 +1,29 @@
 """模块七 · 数据导出。原样下载 Staff List / Calendar / Project List，或打包 zip。"""
 from __future__ import annotations
 
+import base64
+
 import streamlit as st
+import streamlit.components.v1 as components
 
 from src import data_export as dx
 from src import ui_common
 from src.auth import require_admin
+from src.create_guard import (
+    busy_message,
+    finish_write,
+    is_write_busy,
+    pending_write_kind,
+    request_write,
+    show_busy_banner,
+)
+
+_EXPORT_KIND_TABLE = {
+    "export_staff_list": "staff_list",
+    "export_calendar": "calendar",
+    "export_project_list": "project_list",
+}
+_EXPORT_KIND_ZIP = "export_zip"
 
 _BLURBS = {
     "staff_list": "员工主数据：姓名、工号、职级、Office、在职状态等花名册信息。",
@@ -79,6 +97,7 @@ def render():
         "只读备份 · 从 staffing.db 导出为 Excel/CSV（兼容旧文件名）",
     )
     st.markdown(_CSS, unsafe_allow_html=True)
+    _run_pending_export()
 
     st.markdown(
         "<div class='dx-sec'><b>核心表</b>"
@@ -109,28 +128,12 @@ def render():
                 "<li><span class='cn'>项目列表</span>"
                 "<span class='en'>Project List.xlsx</span></li>"
                 "</ul>"
-                "<p class='dx-zip-note'>从当前库即时打包三表；适合换机备份或交给同事。"
-                "日历较大时首次生成 ZIP 可能稍慢。</p>",
+                "<p class='dx-zip-note'>点击下载后再从当前库打包三表；适合换机备份或交给同事。"
+                "日历较大时生成可能稍慢。</p>",
                 unsafe_allow_html=True,
             )
         with z2:
-            try:
-                zip_bytes, zip_name = dx.build_database_zip()
-                st.download_button(
-                    "⬇ 下载 ZIP",
-                    data=zip_bytes,
-                    file_name=zip_name,
-                    mime="application/zip",
-                    type="primary",
-                    use_container_width=True,
-                    key="tsns_dx_zip",
-                )
-            except FileNotFoundError as e:
-                st.error(str(e))
-            except OSError as e:
-                st.error(f"导出失败：{e}")
-            except Exception as e:
-                st.error(f"导出失败：{e}")
+            _zip_download_controls()
 
 
 def _heading_html(key: str) -> str:
@@ -176,21 +179,7 @@ def _row(info: dx.ExportTargetInfo) -> None:
             )
         with right:
             if info.exists:
-                try:
-                    data = dx.read_file_bytes(info.key)
-                    st.download_button(
-                        "⬇ 下载",
-                        data=data,
-                        file_name=info.filename,
-                        mime=dx.mime_for(info.key),
-                        type="primary",
-                        use_container_width=True,
-                        key=f"tsns_dx_dl_{info.key}",
-                    )
-                except OSError as e:
-                    st.error(f"导出失败：{e}")
-                except Exception as e:
-                    st.error(f"导出失败：{e}")
+                _table_download_controls(info)
 
         if not info.exists:
             return
@@ -206,3 +195,143 @@ def _row(info: dx.ExportTargetInfo) -> None:
                 st.dataframe(prev, use_container_width=True, hide_index=True, height=320)
         except Exception as e:
             st.caption(f"预览失败：{e}")
+
+
+def _blob_key(kind: str) -> str:
+    return f"tsns_dx_blob_{kind}"
+
+
+def _maybe_auto_download(kind: str, blob: dict) -> None:
+    """生成完成后尽量自动保存；浏览器拦截时仍可点「下载」。"""
+    done = f"tsns_dx_autodl_{kind}"
+    if st.session_state.get(done):
+        return
+    st.session_state[done] = True
+    raw = blob.get("data") or b""
+    if not isinstance(raw, (bytes, bytearray)):
+        return
+    b64 = base64.b64encode(bytes(raw)).decode("ascii")
+    mime = str(blob.get("mime") or "application/octet-stream")
+    name = str(blob.get("name") or "export.bin").replace('"', "").replace("\\", "_")
+    aid = f"tsns-dx-dl-{kind}"
+    components.html(
+        f"""
+        <a id="{aid}" href="data:{mime};base64,{b64}"
+           download="{name}" style="display:none"></a>
+        <script>
+        (function() {{
+          var a = document.getElementById("{aid}");
+          if (a) {{ a.click(); }}
+        }})();
+        </script>
+        """,
+        height=0,
+    )
+
+
+def _run_pending_export() -> None:
+    kind = pending_write_kind() or ""
+    if kind not in (*_EXPORT_KIND_TABLE, _EXPORT_KIND_ZIP):
+        return
+    show_busy_banner(kind)
+    succeeded = False
+    try:
+        with st.spinner(busy_message(kind)):
+            if kind == _EXPORT_KIND_ZIP:
+                data, name = dx.build_database_zip()
+                st.session_state[_blob_key(kind)] = {
+                    "data": data,
+                    "name": name,
+                    "mime": "application/zip",
+                }
+            else:
+                table = _EXPORT_KIND_TABLE[kind]
+                st.session_state[_blob_key(kind)] = {
+                    "data": dx.read_file_bytes(table),
+                    "name": dx.EXPORT_TARGETS[table],
+                    "mime": dx.mime_for(table),
+                }
+            succeeded = True
+    except Exception as e:
+        st.session_state.pop(_blob_key(kind), None)
+        st.error(f"导出失败：{e}")
+    finally:
+        finish_write()
+    if succeeded:
+        st.rerun()
+
+
+def _table_download_controls(info: dx.ExportTargetInfo) -> None:
+    kind = f"export_{info.key}"
+    blob = st.session_state.get(_blob_key(kind))
+    busy = is_write_busy()
+    if blob:
+        _maybe_auto_download(kind, blob)
+        st.download_button(
+            "⬇ 下载",
+            data=blob["data"],
+            file_name=blob["name"],
+            mime=blob["mime"],
+            type="primary",
+            use_container_width=True,
+            key=f"tsns_dx_dl_{info.key}",
+        )
+        if st.button(
+            "重新生成",
+            key=f"tsns_dx_regen_{info.key}",
+            use_container_width=True,
+            disabled=busy,
+        ):
+            st.session_state.pop(_blob_key(kind), None)
+            st.session_state.pop(f"tsns_dx_autodl_{kind}", None)
+            request_write(kind)
+            st.rerun()
+        return
+    if st.button(
+        "⬇ 下载",
+        type="primary",
+        use_container_width=True,
+        key=f"tsns_dx_gen_{info.key}",
+        disabled=busy,
+        help="点击后从当前库生成文件，生成完成即可下载。",
+    ):
+        request_write(kind)
+        st.rerun()
+
+
+def _zip_download_controls() -> None:
+    kind = _EXPORT_KIND_ZIP
+    blob = st.session_state.get(_blob_key(kind))
+    busy = is_write_busy()
+    if blob:
+        _maybe_auto_download(kind, blob)
+        st.download_button(
+            "⬇ 下载 ZIP",
+            data=blob["data"],
+            file_name=blob["name"],
+            mime=blob["mime"],
+            type="primary",
+            use_container_width=True,
+            key="tsns_dx_zip",
+        )
+        if st.button(
+            "重新生成",
+            key="tsns_dx_regen_zip",
+            use_container_width=True,
+            disabled=busy,
+        ):
+            st.session_state.pop(_blob_key(kind), None)
+            st.session_state.pop(f"tsns_dx_autodl_{kind}", None)
+            request_write(kind)
+            st.rerun()
+        return
+    if st.button(
+        "⬇ 下载 ZIP",
+        type="primary",
+        use_container_width=True,
+        key="tsns_dx_gen_zip",
+        disabled=busy,
+        help="点击后再打包三表。",
+    ):
+        request_write(kind)
+        st.rerun()

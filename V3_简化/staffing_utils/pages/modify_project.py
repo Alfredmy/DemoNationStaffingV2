@@ -1228,60 +1228,6 @@ def _render_convert_confirm_panel(
         st.rerun()
 
 
-def _render_backfill_retry(opp, form: dict, *, role_label: str = "") -> None:
-    """已 confirmed：补位曾失败时可从页面重跑（不改主单）。"""
-    from src.create_guard import (
-        busy_message,
-        finish_write,
-        is_write_busy,
-        pending_write_kind,
-        request_write,
-        show_busy_banner,
-    )
-
-    ui_common.alert(
-        "info",
-        "补位重试",
-        "主单已是 confirmed。若转化后补位曾失败，可点「重试补位」再跑 Layer1/2"
-        "（不回滚本单；无待补意向时提示无事可做）。"
-        + (f" · {role_label}" if role_label else ""),
-    )
-    busy = is_write_busy()
-    _, c_retry = st.columns(2)
-    if c_retry.button(
-        "重试补位",
-        type="primary",
-        key=f"tsns_mp_backfill_retry_{opp}",
-        use_container_width=True,
-        disabled=busy,
-    ):
-        request_write("backfill_retry")
-        st.rerun()
-    if pending_write_kind() == "backfill_retry":
-        show_busy_banner("backfill_retry")
-        succeeded = False
-        ok, msg = False, ""
-        with st.spinner(busy_message("backfill_retry") or "正在重试补位…"):
-            try:
-                ok, msg = convert_project_to_confirmed(
-                    str(opp),
-                    material_path="",
-                    em_staff_no=str(form.get("em_staff_no") or ""),
-                )
-                succeeded = True
-            finally:
-                if not succeeded:
-                    finish_write()
-        if succeeded:
-            finish_write()
-            if ok:
-                clear_data_cache()
-                # 补位重试不是「转正式」：只页面提示，不写 convert_success 通知
-                st.session_state["tsns_mp_conv_flash"] = msg or "补位已重试。"
-                st.rerun()
-            st.error(msg)
-
-
 def _partner_confirm_only_editor(
     opp, r, form: dict, *, em_no0: str, db_occ: str,
 ) -> None:
@@ -1297,7 +1243,6 @@ def _partner_confirm_only_editor(
     if db_occ == "confirmed":
         if em_no0 and not normalize_staff_no(form.get("em_staff_no")):
             form["em_staff_no"] = em_no0
-        _render_backfill_retry(opp, form, role_label="Partner")
         return
 
     if db_occ != "tentative":
@@ -1596,9 +1541,6 @@ def _info_editor(proj):
             opp, form, name_by_no=name_by_no, db_em_no=db_em_no, conv_key=conv_key,
         )
         return
-
-    if db_occ == "confirmed":
-        _render_backfill_retry(opp, form, role_label="Admin")
 
     _render_em_assign_block(
         opp, form, name_by_no=name_by_no, db_em_no=db_em_no, db_occ=db_occ,

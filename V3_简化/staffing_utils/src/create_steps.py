@@ -881,7 +881,7 @@ def do_create():
     opp_num = str(opp).strip()
     if opp_num.isdigit():
         opp_num = str(int(opp_num))
-    from src.lifecycle import resolve_opp_for_create
+    from src.lifecycle import opp_format_error, resolve_opp_for_create
 
     occ = (f.get("occupancy_type") or "").strip().lower()
     if occ not in ("tentative", "confirmed"):
@@ -889,6 +889,10 @@ def do_create():
         st.stop()
     if occ == "confirmed" and not st.session_state.get("tsns_cp_confirm_occ_confirmed"):
         st.error("创建 confirmed 项目前请勾选「我确认本项目为 confirmed」。")
+        st.stop()
+    fmt_err = opp_format_error(str(opp).strip())
+    if fmt_err:
+        st.error(fmt_err)
         st.stop()
     mode, mode_msg = resolve_opp_for_create(opp_num, partner=False)
     if mode == "block":

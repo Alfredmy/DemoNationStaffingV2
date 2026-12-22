@@ -18,7 +18,6 @@ _BUSY_BY_KIND = {
     "apply": "正在提交申请，请勿重复点击…",
     "modify": "正在保存修改，请勿重复点击…",
     "convert": "正在转化并写库，请勿重复点击…",
-    "backfill_retry": "正在重试补位，请勿重复点击…",
     "em_query": "正在检索可用 EM，请稍候…",
     "em_refresh": "正在刷新可用 EM，请稍候…",
     "npt_add": "正在新增非项目时间，请勿重复点击…",
@@ -31,6 +30,10 @@ _BUSY_BY_KIND = {
     "calendar_extend": "正在延长日历并写库，请勿重复点击…",
     "calendar_patch": "正在修订假日/调休并写库，请勿重复点击…",
     "db_backup": "正在备份数据库，请勿重复点击…",
+    "export_staff_list": "正在生成员工花名册，请稍候…",
+    "export_calendar": "正在生成排班日历，请稍候…",
+    "export_project_list": "正在生成项目列表，请稍候…",
+    "export_zip": "正在打包整库 ZIP，请稍候…",
 }
 
 

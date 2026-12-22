@@ -1,0 +1,189 @@
+"""新建项目 · Step 2/3/4 与写入逻辑。"""
+from __future__ import annotations
+
+from datetime import date, timedelta
+
+import pandas as pd
+import streamlit as st
+
+from src import ui_common
+from src.budget import budget_ok, holidays_from_calendar, lookup_hourly_rate_cny, slot_cost, workdays_between
+from src.data_loader import load_all, load_project_list
+from src.data_writer import now_stamp, save_project_experience, save_project_list, save_staff_calendar
+from src.recommend import recommend_for_slot
+
+
+def step2():
+    st.subheader("Step 2 · 预算初步校验")
+    f, slots = st.session_state.cp_form, st.session_state.cp_slots
+    holidays = holidays_from_calendar()
+    rows, total = [], 0.0
+    for idx, s in enumerate(slots):
+        wd = workdays_between(s["begin"], s["end"], holidays)
+        rate = lookup_hourly_rate_cny(s["grade"], "CN")
+        cost = slot_cost(s["grade"], "CN", s["begin"], s["end"], f["frr"], holidays)
+        total += cost
+        rows.append({"坑位": f"#{idx + 1}", "Grade": s["grade"], "CN_HK 假设": "CN",
+                     "工作日": wd, "工时": wd * 8, "费率(CNY/h)": round(rate), "坑位成本": round(cost)})
+    remain = float(f["budget"]) - total
+    ok = budget_ok(total, float(f["budget"]))
+    if ok:
+        ui_common.alert("success", "预算校验通过", "估算总成本未超过项目预算，可进入智能推荐。")
+    else:
+        ui_common.alert("danger", "预算不足，请调整 staffing 的数量", "估算总成本超出预算，请返回 Step 1 减少坑位或缩短 Booking 日期。")
+    ui_common.metrics(
+        [{"label": "项目预算", "value": f"¥ {f['budget']:,.0f}", "sub": f"CNY · FRR = {f['frr']}"},
+         {"label": "估算总成本", "value": f"¥ {total:,.0f}", "sub": f"{len(slots)} 个坑位合计"},
+         {"label": "剩余预算", "value": f"¥ {remain:,.0f}", "sub": "预算 − 估算成本"}],
+        over_idx=set() if ok else {1, 2})
+    if rows:
+        st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
+    st.caption("坑位成本_i = 费率_i × (工作日天数 × 8) × FRR；HK 员工费率按 1 HKD = 0.92 CNY 折算。")
+    st.session_state.cp_budget_ok = ok
+
+
+def step3():
+    st.subheader("Step 3 · 智能推荐可用员工")
+    ui_common.alert("info", "筛选顺序（示意）", "可用性(b1) → Direction(b2) → Sector(b3) → Client(b4) → Office(b5) → Grade(b6)")
+    f = st.session_state.cp_form
+    picks, dates = st.session_state.cp_picks, st.session_state.cp_dates
+    for idx, s in enumerate(st.session_state.cp_slots):
+        with st.container(border=True):
+            st.markdown(f"#### 坑位 #{idx + 1} · Grade {s['grade']} · {s['office'] or '不限办公室'} · "
+                        f"{s['begin'].strftime('%d/%m')} – {s['end'].strftime('%d/%m')}")
+            cand = recommend_for_slot(s["grade"], s["office"], s["begin"], s["end"],
+                                      f["sectors"], f["directions"], f["client_types"])
+            if cand.empty:
+                st.warning("该坑位无合适员工，请尝试放宽 Office 限制或调整 Grade。")
+                continue
+            pick = picks.get(idx, cand.iloc[0]["StaffNo"])
+            chosen = st.radio(f"选择员工 #{idx + 1}", cand["StaffNo"].tolist(),
+                             format_func=lambda no: _cand_label(cand, no),
+                             index=_idx(cand["StaffNo"].tolist(), pick), key=f"pick{idx}")
+            picks[idx] = chosen
+            db, de = dates.get(idx, (s["begin"], s["end"]))
+            c1, c2 = st.columns(2)
+            db = c1.date_input(f"Booking 开始 #{idx + 1}", value=db, key=f"db{idx}")
+            de = c2.date_input(f"Booking 结束 #{idx + 1}", value=de, key=f"de{idx}")
+            dates[idx] = (db, de)
+
+
+def _idx(opts, val, default=0):
+    try:
+        return opts.index(val)
+    except (ValueError, AttributeError):
+        return default
+
+
+def _cand_label(cand, staff_no):
+    r = cand[cand["StaffNo"] == staff_no]
+    if r.empty:
+        return staff_no
+    r = r.iloc[0]
+    return f"{r['Staff']} / {r.get('Chinese', '')} · {r['StaffNo']} · {r['Grade']} · {r['Location']} · 分 {r['score']}（{r['breakdown']}）"
+
+
+def step4():
+    st.subheader("Step 3b / 4 · 预算二次校验与确认创建")
+    f = st.session_state.cp_form
+    staff_df = load_all()["staff"]
+    holidays = holidays_from_calendar()
+    members, total = [], 0.0
+    for idx, s in enumerate(st.session_state.cp_slots):
+        no = st.session_state.cp_picks.get(idx)
+        if not no:
+            continue
+        rec = staff_df[staff_df["StaffNo"] == no]
+        if rec.empty:
+            continue
+        rec = rec.iloc[0]
+        db, de = st.session_state.cp_dates.get(idx, (s["begin"], s["end"]))
+        cost = slot_cost(rec["Grade"], rec.get("CN_HK", "CN"), db, de, f["frr"], holidays)
+        total += cost
+        members.append({"角色": "Member", "员工": rec["Staff"], "StaffNo": no, "Grade": rec["Grade"],
+                        "Booking": f"{db.strftime('%d/%m')} – {de.strftime('%d/%m')}", "预估成本": round(cost)})
+    remain = float(f["budget"]) - total
+    ok = budget_ok(total, float(f["budget"]))
+    if ok:
+        ui_common.alert("success", "预算校验通过", "精确总成本未超过预算，可确认创建项目。")
+    else:
+        ui_common.alert("warning", "预算不足，请调整 staffing 的预定时间", "精确成本超出预算。请返回 Step 3 调整 Booking。")
+    ui_common.metrics(
+        [{"label": "项目预算", "value": f"¥ {f['budget']:,.0f}", "sub": ""},
+         {"label": "精确总成本", "value": f"¥ {total:,.0f}", "sub": f"已选 {len(members)} 人 · 实际 Booking"},
+         {"label": "剩余预算", "value": f"¥ {remain:,.0f}", "sub": ""}],
+        over_idx=set() if ok else {1, 2})
+    c1, c2 = st.columns(2)
+    with c1.container(border=True):
+        st.markdown("#### 项目信息汇总")
+        st.markdown(f"- **Engagement**：{f['name']}\n- **Opp. code**：{f['opp_code']}\n"
+                    f"- **EP / EM**：{f['ep']} / {f['em']}\n- **Sector**：{f['sector']}\n"
+                    f"- **Client / Dir**：{f['client_type']} · {f['direction']}\n"
+                    f"- **日期**：{f['begin'].strftime('%d/%m/%Y')} – {f['end'].strftime('%d/%m/%Y')}\n"
+                    f"- **占用类型**：{f['occupancy_type']}\n- **预算 / FRR**：¥ {f['budget']:,.0f} · {f['frr']}")
+    with c2.container(border=True):
+        st.markdown("#### Booking 成员清单")
+        if members:
+            st.dataframe(pd.DataFrame(members), use_container_width=True, hide_index=True)
+            st.markdown(f"**合计**：¥ {total:,.0f}")
+        else:
+            st.info("尚未选择任何成员。")
+    ui_common.note_banner("确认创建后将写入：<strong>Project List</strong>（新增项目）· "
+                         "<strong>Staff Calendar</strong>（占用工作日，is_bookable=False）· "
+                         "<strong>Project Experience</strong>（成员经历；EM 写 EM，其余写 Member；EP 不写入）")
+    st.session_state.cp_exact_ok = ok
+
+
+def do_create():
+    f = st.session_state.cp_form
+    opp = f["opp_code"]
+    try:
+        opp_num = int(opp)
+    except (ValueError, TypeError):
+        opp_num = opp
+    pl = load_project_list()
+    if not pl.empty and opp_num in pl["Opp_code"].dropna().tolist():
+        st.error(f"Opp_code {opp_num} 已存在，阻止创建。")
+        st.stop()
+    new_row = {"Opp_code": opp_num, "FRR": f["frr"], "Engagement_Name": f["name"], "EP": f["ep"], "EM": f["em"],
+               "Project_direction": f["direction"], "Client_type": f["client_type"], "Sector": f["sector"],
+               "project_begin": f["begin"].strftime("%d/%m/%Y"), "project_end": f["end"].strftime("%d/%m/%Y"),
+               "budget": f["budget"], "occupancy_type": f["occupancy_type"]}
+    pl = pd.concat([pl, pd.DataFrame([new_row])], ignore_index=True)
+    save_project_list(pl)
+
+    staff_df = load_all()["staff"]
+    holidays = holidays_from_calendar()
+    cal = load_all()["calendar"].copy()
+    exp = load_all()["experience"].copy()
+    new_cal, new_exp = [], []
+    for idx, s in enumerate(st.session_state.cp_slots):
+        no = st.session_state.cp_picks.get(idx)
+        if not no:
+            continue
+        rec = staff_df[staff_df["StaffNo"] == no]
+        if rec.empty:
+            continue
+        rec = rec.iloc[0]
+        db, de = st.session_state.cp_dates.get(idx, (s["begin"], s["end"]))
+        cur = db
+        while cur <= de:
+            is_wd = cur.weekday() < 5 and cur not in holidays
+            if is_wd:
+                new_cal.append({"staff_name": rec["Staff"], "StaffNo": no, "work_date": cur,
+                                "day_type": "workday", "occupancy_type": "engagement",
+                                "occupancy_ref": f["name"], "Opp_code": opp_num,
+                                "is_bookable": False, "last_updated": now_stamp()})
+            cur += timedelta(days=1)
+        role = "EM" if rec["Staff"] == f["em"] else "Member"
+        new_exp.append({"Staff": rec["Staff"], "StaffNo": no, "Project_Role": role,
+                        "Engagement name": f["name"], "Opp_code": opp_num, "EP": f["ep"], "EM": f["em"],
+                        "Project_direction": f["direction"], "Client_type": f["client_type"], "Sector": f["sector"]})
+    if new_cal:
+        cal = pd.concat([cal, pd.DataFrame(new_cal)], ignore_index=True)
+        save_staff_calendar(cal)
+    if new_exp:
+        exp = pd.concat([exp, pd.DataFrame(new_exp)], ignore_index=True)
+        save_project_experience(exp)
+    from src.data_loader import clear_data_cache
+    clear_data_cache()

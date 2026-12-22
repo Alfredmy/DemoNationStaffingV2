@@ -24,6 +24,7 @@ from src.auth import (
     is_authenticated,
     login_session,
     logout_session,
+    record_login_success,
 )
 from src.create_guard import (
     busy_message,
@@ -126,6 +127,7 @@ def _render_login() -> None:
             hit = authenticate(user, pwd)
             if hit:
                 login_session(hit)
+                record_login_success(hit)
                 st.rerun()
             else:
                 st.error("账号或密码错误。")

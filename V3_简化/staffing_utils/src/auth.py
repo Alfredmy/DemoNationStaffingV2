@@ -104,6 +104,37 @@ def _clear_user_workspace_state() -> None:
             st.session_state.pop(k, None)
 
 
+def record_login_success(user: dict[str, str]) -> None:
+    """登录成功时写一条 operation_log。写日志失败不影响登录。"""
+    account = str(user.get("account") or "").strip()
+    role = str(user.get("role") or "").strip().lower()
+    name = str(user.get("name") or "").strip()
+    staff_no = str(user.get("staff_no") or "").strip()
+    summary = f"账号登录 · {account}"
+    if name:
+        summary += f" · {name}"
+    if role:
+        summary += f" · {role}"
+    try:
+        from .write_gateway import append_operation_log
+
+        append_operation_log(
+            operator=account,
+            role=role,
+            source="ui",
+            action_type="login",
+            opp_code="",
+            staff_no=staff_no,
+            target_table="users",
+            target_key=account,
+            summary=summary,
+            flags="login_success",
+            level="P2",
+        )
+    except Exception:
+        pass
+
+
 def login_session(user: dict[str, str]) -> None:
     prev = str(st.session_state.get(config.AUTH_ACCOUNT_KEY) or "")
     new_acc = str(user.get("account") or "")

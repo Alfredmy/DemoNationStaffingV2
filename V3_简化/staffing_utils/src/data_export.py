@@ -17,6 +17,7 @@ import pandas as pd
 
 from . import config
 from .data_loader import (
+    load_project_list,
     load_project_list_fresh,
     load_staff_calendar,
     load_staff_list,
@@ -83,16 +84,13 @@ def _table_row_count(table: str) -> Optional[int]:
 
 
 def _load_frame(key: str) -> pd.DataFrame:
+    """导出/预览用表。走进程内缓存；写库后由 clear_data_cache 失效。"""
     if key == "staff_list":
         return load_staff_list()
     if key == "calendar":
-        if config.DB_BACKEND == "sqlite":
-            from .sqlite_store import load_staff_calendar_df
-
-            return load_staff_calendar_df()
         return load_staff_calendar()
     if key == "project_list":
-        return load_project_list_fresh()
+        return load_project_list()
     raise KeyError(f"未知导出目标：{key}")
 
 
